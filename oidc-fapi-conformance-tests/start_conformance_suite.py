@@ -13,9 +13,10 @@ def start(file):
             output = process.stdout.readline()
             if not output and process.poll() is not None:
                 break
-            # compose v1 names the container conformance-suite_server_1, v2 conformance-suite-server-1
+            # compose v1 prints the container name (conformance-suite_server_1), v2 the service
+            # name (server-1), which also matches a prefixed conformance-suite-server-1
             if (b'conformance-suite_server_1 exited with code 1' in output
-                    or b'conformance-suite-server-1 exited with code 1' in output):
+                    or b'server-1 exited with code 1' in output):
                 raise Exception("Conformance suite failed to start")
             elif b'Starting application' in output:
                 print("Server Started")
