@@ -2812,7 +2812,7 @@
 
         <!-- Identity Event Handler Versions -->
         <identity.event.handler.account.lock.version>1.12.2</identity.event.handler.account.lock.version>
-        <identity.event.handler.notification.version>1.13.12</identity.event.handler.notification.version>
+        <identity.event.handler.notification.version>1.13.13</identity.event.handler.notification.version>
 
         <org.wso2.identity.webhook.event.handlers.version>1.2.26</org.wso2.identity.webhook.event.handlers.version>
         <org.wso2.identity.event.publishers.version>1.2.5</org.wso2.identity.event.publishers.version>
@@ -2909,8 +2909,8 @@
         <conditional.authentication.functions.version>1.3.10</conditional.authentication.functions.version>
 
         <!-- Identity Portal Versions -->
-        <identity.apps.console.version>4.41.1</identity.apps.console.version>
-        <identity.apps.myaccount.version>4.6.2</identity.apps.myaccount.version>
+        <identity.apps.console.version>4.41.2</identity.apps.console.version>
+        <identity.apps.myaccount.version>4.6.4</identity.apps.myaccount.version>
         <identity.apps.core.version>5.12.8</identity.apps.core.version>
         <identity.apps.tests.version>1.6.392</identity.apps.tests.version>
 
