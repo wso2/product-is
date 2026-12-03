@@ -64,20 +64,34 @@ def wait_for_server_ready():
 # use dcr to register a client
 def dcr():
     print("\nDynamic Client Registration")
-    try:
-        response = requests.post(url=constants.DCR_ENDPOINT, headers=constants.DCR_HEADERS,
-                             data=json.dumps(constants.DCR_BODY), verify=False)
-        response.raise_for_status()
-    except HTTPError as http_error:
-        print(http_error)
-        print(response.text)
-        exit(1)
-    except Exception as error:
-        print("\nError occurred: " + str(error))
-        exit(1)
-    else:
-        print("\nCompleted with status: " + str(response.status_code))
-        print(response.text)
+    # Right after startup the user store may not be ready to authenticate the admin yet, and the server answers
+    # with a 5xx. Retry server and connection errors; fail fast on client errors.
+    max_attempts = 10
+    retry_interval = 10  # seconds
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(url=constants.DCR_ENDPOINT, headers=constants.DCR_HEADERS,
+                                     data=json.dumps(constants.DCR_BODY), verify=False)
+            response.raise_for_status()
+        except HTTPError as http_error:
+            if response.status_code < 500:
+                print(http_error)
+                print(response.text)
+                exit(1)
+            print("DCR failed (attempt %d/%d): %s" % (attempt, max_attempts, http_error))
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as error:
+            print("DCR failed (attempt %d/%d): %s" % (attempt, max_attempts, error))
+        except Exception as error:
+            print("\nError occurred: " + str(error))
+            exit(1)
+        else:
+            print("\nCompleted with status: " + str(response.status_code))
+            print(response.text)
+            return
+        time.sleep(retry_interval)
+
+    print("\nError: Dynamic Client Registration did not succeed after %d attempts." % max_attempts)
+    exit(1)
 
 
 # retrieve the application ID associated with the provided application name
