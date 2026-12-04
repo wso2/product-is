@@ -2761,7 +2761,7 @@
 
         <!--Carbon Identity Framework Version-->
 
-        <carbon.identity.framework.version>7.11.291</carbon.identity.framework.version>
+        <carbon.identity.framework.version>7.11.293</carbon.identity.framework.version>
 
         <carbon.identity.framework.version.range>[5.14.67, 8.0.0)</carbon.identity.framework.version.range>
 
@@ -2788,7 +2788,7 @@
         <identity.carbon.auth.saml2.version>5.12.5</identity.carbon.auth.saml2.version>
         <identity.carbon.auth.mutual.ssl.version>5.6.0</identity.carbon.auth.mutual.ssl.version>
         <identity.carbon.auth.iwa.version>5.5.2</identity.carbon.auth.iwa.version>
-        <identity.carbon.auth.rest.version>1.12.15</identity.carbon.auth.rest.version>
+        <identity.carbon.auth.rest.version>1.12.16</identity.carbon.auth.rest.version>
 
         <!-- Identity Inbound Versions   -->
         <identity.inbound.auth.oauth.version>7.5.110</identity.inbound.auth.oauth.version>
