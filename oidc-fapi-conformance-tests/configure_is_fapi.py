@@ -345,6 +345,12 @@ def createNewUser(username, password):
             if response.status_code == 409:
                 print("\n>>> User already exists.")
                 return
+            # Right after startup the user store may not be ready to authenticate the admin yet, and SCIM answers
+            # with a 503. Retry server errors like connection errors; fail fast on other client errors.
+            if response.status_code >= 500:
+                print(">>> User not created (attempt %d/%d): %s" % (attempt, max_attempts, http_error))
+                time.sleep(retry_interval)
+                continue
             print(http_error)
             print(response.text)
             exit(1)
