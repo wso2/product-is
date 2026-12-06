@@ -17,7 +17,7 @@
 OPENSSL_VERSION=3.2.1
 LIBOQS_VERSION=0.12.0
 OQS_PROVIDER_VERSION=0.8.0
-TCNATIVE_VERSION=1.3.0
+TCNATIVE_VERSION=1.3.10
 APR_VERSION=1.7.4
 
 # Parameters
@@ -137,17 +137,24 @@ install_tomcat_native() {
         ssl="--with-ssl=$3"
     fi
 
-    # Download tcnative
-    cd "$1" \
-        && wget https://github.com/apache/tomcat-native/archive/refs/tags/$TCNATIVE_VERSION.tar.gz \
-        && tar -xf $TCNATIVE_VERSION.tar.gz
+    # Download and build tcnative. Keep each failure explicit: a failed wget
+    # inside an `&&` chain does not terminate the main script, which previously
+    # led to a success message without the library.
+    cd "$1" || exit 1
+    wget "https://github.com/apache/tomcat-native/archive/refs/tags/$TCNATIVE_VERSION.tar.gz" || exit 1
+    tar -xf "$TCNATIVE_VERSION.tar.gz" || exit 1
     echo "Installing tcnative"
-    cd "$1/tomcat-native-$TCNATIVE_VERSION/native" \
-        && git clone https://github.com/apache/apr.git \
-        && ./buildconf --with-apr="$1/tomcat-native-$TCNATIVE_VERSION/native/apr" \
-        && ./configure "$apr_config" "$ssl" --prefix="$2" \
-        && make \
-        && make install
+    cd "$1/tomcat-native-$TCNATIVE_VERSION/native" || exit 1
+    git clone https://github.com/apache/apr.git || exit 1
+    ./buildconf --with-apr="$1/tomcat-native-$TCNATIVE_VERSION/native/apr" || exit 1
+    ./configure "$apr_config" "$ssl" --prefix="$2" || exit 1
+    make || exit 1
+    make install || exit 1
+
+    if [ ! -f "$2/lib/libtcnative-1.$LIBEXT" ]; then
+        echo "[Error]: Tomcat Native installation did not produce libtcnative-1.$LIBEXT" >&2
+        exit 1
+    fi
 
     echo "Replacing symlinks with binaries"
     for file in "$2"/lib/libtcnative-1.*; do
