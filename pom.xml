@@ -1831,6 +1831,12 @@
                 <version>${org.wso2.identity.event.publishers.version}</version>
             </dependency>
             <dependency>
+                <groupId>org.wso2.identity.customer.data.service</groupId>
+                <artifactId>org.wso2.identity.customer.data.service.server.feature</artifactId>
+                <version>${org.wso2.identity.customer.data.service.version}</version>
+                <type>zip</type>
+            </dependency>
+            <dependency>
                 <groupId>org.wso2.carbon.identity.metadata.saml2</groupId>
                 <artifactId>org.wso2.carbon.identity.idp.metadata.saml2.server.feature</artifactId>
                 <version>${identity.metadata.saml.version}</version>
