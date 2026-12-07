@@ -18,7 +18,6 @@ package org.wso2.identity.integration.test.rest.api.server.application.managemen
 
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpStatus;
@@ -42,6 +41,7 @@ import org.wso2.identity.integration.test.rest.api.server.application.management
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -110,13 +110,13 @@ public class ApplicationMetadataPositiveTest extends ApplicationManagementBaseTe
     @BeforeMethod(alwaysRun = true)
     public void testInit() {
 
-        RestAssured.basePath = basePath;
+        requestBasePath = basePath;
     }
 
     @AfterMethod(alwaysRun = true)
     public void testFinish() {
 
-        RestAssured.basePath = StringUtils.EMPTY;
+        requestBasePath = StringUtils.EMPTY;
     }
 
     @DataProvider(name = "restAPIUserConfigProvider")
@@ -172,12 +172,23 @@ public class ApplicationMetadataPositiveTest extends ApplicationManagementBaseTe
         ObjectMapper jsonWriter = new ObjectMapper(new JsonFactory());
         SAMLMetaData responseFound = jsonWriter.readValue(response.asString(), SAMLMetaData.class);
 
+        // Certificate aliases follow the keystore entry order, which changes whenever the keystore is rewritten.
+        sortCertificateAliases(responseFound);
         if (this.tenant.equals(MultitenantConstants.SUPER_TENANT_DOMAIN_NAME)) {
+            sortCertificateAliases(samlMetaDataSuperTenant);
             Assert.assertEquals(responseFound, samlMetaDataSuperTenant,
                     "SAML Metadata returned from the API doesn't match.");
         } else {
+            sortCertificateAliases(samlMetaDataTenant);
             Assert.assertEquals(responseFound, samlMetaDataTenant,
                     "SAML Metadata returned from the API doesn't match.");
+        }
+    }
+
+    private void sortCertificateAliases(SAMLMetaData samlMetaData) {
+
+        if (samlMetaData.getCertificateAlias() != null && samlMetaData.getCertificateAlias().getOptions() != null) {
+            samlMetaData.getCertificateAlias().getOptions().sort(Comparator.naturalOrder());
         }
     }
 

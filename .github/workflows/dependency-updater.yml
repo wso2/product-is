@@ -3,8 +3,12 @@ name: Dependency Updater
 on:
   workflow_dispatch:
   schedule:
-    # Everyday at 15:00 UTC (8.30 PM SL time)
-    - cron:  '0 15 * * *'
+    # Every 2 hours during the day (08:30-20:30 IST)
+    - cron: '30 2-14/2 * * *'
+    # One run overnight (02:30 IST)
+    - cron: '30 20 * * *'
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 env:
   MAVEN_OPTS: -Xmx4g -Xms1g -XX:+HeapDumpOnOutOfMemoryError
@@ -29,6 +33,17 @@ jobs:
         with:
           java-version: "21"
           distribution: "adopt"
+      - name: Set up Maven 3.9.x
+        # Maven 3.10.0 (ubuntu-latest image 20261004+) breaks the Tycho-based carbon-p2-plugin.
+        run: |
+          MAVEN_VERSION=3.9.11
+          MAVEN_SHA512=bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
+          MAVEN_ARCHIVE="$RUNNER_TEMP/apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+          curl -fsSL -o "$MAVEN_ARCHIVE" https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz
+          echo "${MAVEN_SHA512}  ${MAVEN_ARCHIVE}" | sha512sum -c -
+          tar -xzf "$MAVEN_ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/apache-maven-${MAVEN_VERSION}/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/apache-maven-${MAVEN_VERSION}/bin/mvn" --version
       - name: Check $JAVA_HOME
         run: |
           echo $JAVA_HOME
@@ -72,59 +87,40 @@ jobs:
         run: |
           echo "Updating dependencies"
           echo "=========================================================="
-          mvn versions:update-properties -U -DgenerateBackupPoms=false -DallowMajorUpdates=false -DallowMinorUpdates=false -Dincludes=org.wso2.carbon.identity.*,org.wso2.carbon.extension.identity.*,org.wso2.identity.*,org.wso2.carbon.consent.*,org.wso2.carbon.healthcheck.*,org.wso2.carbon.utils,org.wso2.charon,org.apache.rampart.wso2,org.apache.ws.security.wso2,org.wso2.carbon.identity.framework:*,org.wso2.carbon.multitenancy:*,org.wso2.carbon.registry:* -Dexcludes=org.wso2.carbon.extension.identity.authenticator.utils
+          mvn versions:update-properties -U -DgenerateBackupPoms=false -DallowMajorUpdates=false -DallowMinorUpdates=false -Dincludes=org.wso2.carbon.identity.*,org.wso2.carbon.extension.identity.*,org.wso2.identity.*,org.wso2.carbon.consent.*,org.wso2.carbon.healthcheck,org.wso2.carbon.analytics-common,org.wso2.charon,org.apache.rampart.wso2,org.apache.ws.security.wso2,org.wso2.carbon.identity.framework:*,org.wso2.carbon.multitenancy:*,org.wso2.carbon.registry:* -Dexcludes=org.wso2.carbon.extension.identity.authenticator.utils
+          echo "Updating identity-apps versions"
+          echo "=========================================================="
+          # The identity-apps features roll to a new minor line on each console release, so they are
+          # updated with minor updates allowed. The run above keeps every other dependency on its line.
+          mvn versions:update-properties -U -DgenerateBackupPoms=false -DallowMajorUpdates=false -DallowMinorUpdates=true -Dincludes=org.wso2.identity.apps -DincludeProperties=identity.apps.console.version,identity.apps.core.version,identity.apps.myaccount.version
+          echo "Checking carbon kernel updates"
+          echo "=========================================================="
+          CURRENT_KERNEL_VERSION=$(sed -n 's|.*<carbon.kernel.version>\(.*\)</carbon.kernel.version>.*|\1|p' pom.xml | head -1)
+          if [ -z "$CURRENT_KERNEL_VERSION" ]; then
+            echo "::error::Could not read carbon.kernel.version from pom.xml."
+            exit 1
+          fi
+          KERNEL_VERSION_LINE=${CURRENT_KERNEL_VERSION%.*}
+          KERNEL_METADATA=$(curl -fsSL https://maven.wso2.org/nexus/content/groups/public/org/wso2/carbon/org.wso2.carbon.core/maven-metadata.xml)
+          LATEST_KERNEL_VERSION=$(printf '%s\n' "$KERNEL_METADATA" \
+            | sed -n "s|.*<version>\(${KERNEL_VERSION_LINE//./\\.}\.[0-9][0-9]*\)</version>.*|\1|p" \
+            | sort -t. -k3,3n | tail -1)
+          if [ -z "$LATEST_KERNEL_VERSION" ]; then
+            echo "::error::Could not resolve the latest carbon kernel version on the ${KERNEL_VERSION_LINE} line."
+            exit 1
+          fi
+          NEWEST_KERNEL_VERSION=$(printf '%s\n%s\n' "$CURRENT_KERNEL_VERSION" "$LATEST_KERNEL_VERSION" | sort -t. -k3,3n | tail -1)
+          if [ "$NEWEST_KERNEL_VERSION" != "$CURRENT_KERNEL_VERSION" ]; then
+            sed -i "s|<carbon.kernel.version>${CURRENT_KERNEL_VERSION}</carbon.kernel.version>|<carbon.kernel.version>${LATEST_KERNEL_VERSION}</carbon.kernel.version>|" pom.xml
+            sed -i "s|version=\"${CURRENT_KERNEL_VERSION}\"|version=\"${LATEST_KERNEL_VERSION}\"|g" modules/p2-profile-gen/carbon.product
+            echo "Bumped carbon kernel version: ${CURRENT_KERNEL_VERSION} -> ${LATEST_KERNEL_VERSION}"
+          else
+            echo "Carbon kernel version is up to date: ${CURRENT_KERNEL_VERSION}"
+          fi
           echo "Available updates"
           echo "=========================================================="
           git diff --color > dependency_updates.diff
           cat dependency_updates.diff
-
-      - name: Build
-        working-directory: ${{ env.REPOSITORY }}
-        run: |
-          echo "Building project"
-          echo "=========================================================="
-          mvn clean install -DskipTests | tee mvn-build.log
-          PR_BUILD_STATUS=$(cat mvn-build.log | grep "\[INFO\] BUILD" | grep -oE '[^ ]+$')
-          PR_BUILD_FINAL_RESULT=$(
-            echo "==========================================================="
-            echo "product-is BUILD $PR_BUILD_STATUS"
-            echo "=========================================================="
-          )
-          PR_BUILD_RESULT_LOG_TEMP=$(echo "$PR_BUILD_FINAL_RESULT" | sed 's/$/%0A/')
-          PR_BUILD_RESULT_LOG=$(echo $PR_BUILD_RESULT_LOG_TEMP)
-          echo "::warning::$PR_BUILD_RESULT_LOG"
-          PR_BUILD_SUCCESS_COUNT=$(grep -o -i "\[INFO\] BUILD SUCCESS" mvn-build.log | wc -l)
-          if [ "$PR_BUILD_SUCCESS_COUNT" != "1" ]; then
-            echo "PR BUILD not successfull. Aborting."
-            echo "::error::PR BUILD not successfull. Check artifacts for logs."
-            exit 1
-          fi
-
-      - name: Run Integration Tests
-        working-directory: ${{ env.REPOSITORY }}
-        run: |
-          echo "Running integration tests"
-          echo "=========================================================="
-          cd modules/integration/tests-integration/tests-backend
-          mvn clean install -Dmaven.test.failure.ignore=false | tee mvn-test.log
-          PR_TEST_STATUS=$(cat mvn-test.log | grep "\[INFO\] BUILD" | grep -oE '[^ ]+$')
-          PR_TEST_RESULT=$(sed -n -e '/\[INFO\] Results:/,/\[INFO\] Tests run:/ p' mvn-test.log)
-          PR_BUILD_FINAL_RESULT=$(
-            echo "==========================================================="
-            echo "product-is TESTS $PR_TEST_STATUS"
-            echo "=========================================================="
-            echo ""
-            echo "$PR_TEST_RESULT"
-          )
-          PR_BUILD_RESULT_LOG_TEMP=$(echo "$PR_BUILD_FINAL_RESULT" | sed 's/$/%0A/')
-          PR_BUILD_RESULT_LOG=$(echo $PR_BUILD_RESULT_LOG_TEMP)
-          echo "::warning::$PR_BUILD_RESULT_LOG"
-          PR_TEST_SUCCESS_COUNT=$(grep -o -i "\[INFO\] BUILD SUCCESS" mvn-test.log | wc -l)
-          if [ "$PR_TEST_SUCCESS_COUNT" != "17" ]; then
-            echo "Integration tests not successfull. Aborting."
-            echo "::error::Integration tests not successfull. Check artifacts for logs."
-            exit 1
-          fi
 
       - name: Commit and Push Changes
         working-directory: ${{ env.REPOSITORY }}
@@ -162,8 +158,77 @@ jobs:
             STATUS=$(printf "%s" "$RESPONSE" | tail -c 3)
             if [[ $STATUS == "201" ]]; then
               echo "PR=$(echo $RESPONSE_BODY | jq -r '.html_url')" >> $GITHUB_ENV
+              echo "PR_NUMBER=$(echo $RESPONSE_BODY | jq -r '.number')" >> $GITHUB_ENV
             fi
           fi
+      # The integration tests run in the merge queue, so the PR is approved and added to the
+      # queue instead of being built and tested here. The approval comes from
+      # iam-automation-bot (not the PR author) so a required review on master is satisfied,
+      # and it is pinned to the head commit that was opened.
+      - name: Approve and Add Pull Request to Merge Queue
+        if: env.PR_NUMBER != ''
+        # Fail the step instead of hanging if a required check never reports as finished.
+        timeout-minutes: 60
+        env:
+          GH_TOKEN: ${{ secrets.IAM_AUTOMATION_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO=${{ env.PRODUCT_REPOSITORY_PUBLIC }}
+          ALLOWED='["pom.xml","modules/p2-profile-gen/carbon.product"]'
+
+          PR_JSON=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid,files)
+          HEAD_SHA=$(jq -r '.headRefOid' <<< "$PR_JSON")
+
+          # Only the dependency version files may change.
+          if [ "$(jq -r --argjson a "$ALLOWED" '[.files[].path] | all(. as $p | $a | index($p) != null)' <<< "$PR_JSON")" != "true" ]; then
+            echo "::error::Not enqueuing PR #${PR_NUMBER}: it changes files outside the dependency updater scope."
+            exit 1
+          fi
+
+          # Mergeability is computed asynchronously, so give it a moment to settle.
+          for _ in 1 2 3 4 5 6; do
+            MERGEABLE=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json mergeable --jq '.mergeable')
+            [ "$MERGEABLE" = "UNKNOWN" ] || break
+            sleep 10
+          done
+          if [ "$MERGEABLE" != "MERGEABLE" ]; then
+            echo "::error::Not enqueuing PR #${PR_NUMBER}: mergeable=${MERGEABLE}"
+            exit 1
+          fi
+
+          echo "Approving PR #${PR_NUMBER} at ${HEAD_SHA}"
+          gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+            -f commit_id="$HEAD_SHA" \
+            -f event=APPROVE \
+            -f body="Approved automatically: dependency updater PR. Integration tests run in the merge queue." \
+            --jq '.state'
+
+          # The PR-side required checks (the lightweight "Integration Tests" gate) must pass
+          # before the PR can enter the merge queue. Wait for them to be reported, then for them
+          # to finish.
+          for _ in $(seq 1 30); do
+            REPORTED=$(gh pr checks "$PR_NUMBER" --repo "$REPO" --required 2>/dev/null || true)
+            [ -n "$REPORTED" ] && break
+            sleep 10
+          done
+          gh pr checks "$PR_NUMBER" --repo "$REPO" --required --watch --interval 15
+
+          # Add the PR to the merge queue, which runs the integration tests and merges it if they
+          # pass. enqueuePullRequest is called directly because `gh pr merge` falls back to
+          # enabling auto-merge (disabled on this repo) whenever the PR is not CLEAN, e.g. while a
+          # non-required check such as license/cla is still pending.
+          echo "Adding PR #${PR_NUMBER} at ${HEAD_SHA} to the merge queue"
+          PR_NODE_ID=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json id --jq '.id')
+          gh api graphql \
+            -f query='mutation($id: ID!, $sha: GitObjectID!) {
+              enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $sha}) {
+                mergeQueueEntry { state position }
+              }
+            }' \
+            -f id="$PR_NODE_ID" \
+            -f sha="$HEAD_SHA" \
+            --jq '.data.enqueuePullRequest.mergeQueueEntry | "Merge queue entry: state=\(.state) position=\(.position)"'
+          echo "PR #${PR_NUMBER} added to the merge queue: ${PR}"
       - name: Archive dependency diff file
         if: always()
         uses: actions/upload-artifact@v4
@@ -171,30 +236,7 @@ jobs:
           name: dependency-updates-diff
           path: |
             ${{steps.builder_step.outputs.REPO_NAME}}/dependency_updates.diff
-      - name: Archive maven-build-log file
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mvn-build.log
-          path: |
-            ${{steps.builder_step.outputs.REPO_NAME}}/mvn-build.log
-          if-no-files-found: warn
-      - name: Archive maven-test-log file
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mvn-test.log
-          path: |
-            ${{steps.builder_step.outputs.REPO_NAME}}/modules/integration/tests-integration/tests-backend/mvn-test.log
-          if-no-files-found: warn
-      - name: Archive heap dump
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: heap-dump
-          path: |
-            **/**.hprof
-          if-no-files-found: ignore
+      # Successful runs hand their PR to the merge queue, so only failures and cancellations need attention.
       - name: Google Chat Notification
         run: |
           STATUS_COLOR=$(if [[ ${{ job.status }} == "success" ]];then echo "#009944";
@@ -260,4 +302,4 @@ jobs:
                   }
               ]
           }'
-        if: always()
+        if: failure() || cancelled()

@@ -14,6 +14,7 @@
 #  limitations under the License.
 
 import re
+import time
 import warnings
 import psutil
 import requests
@@ -38,23 +39,59 @@ path_to_jacoco_agent = str(sys.argv[2])
 path_to_jacoco_exec = str(sys.argv[3])
 
 
+# wait until the server is serving requests before configuring it.
+def wait_for_server_ready():
+    url = constants.BASE_URL + "/api/health-check/v1.0/health"
+    max_attempts = 10
+    retry_interval = 15  # seconds; up to ~150s of readiness tolerance
+    print("\nWaiting for server to be ready")
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.get(url=url, verify=False, timeout=10)
+            if response.status_code == 200 and "health" in (response.text or ""):
+                print("Server is ready (attempt %d)" % attempt)
+                return
+            print("Server not ready (attempt %d/%d): status=%s"
+                  % (attempt, max_attempts, response.status_code))
+        except Exception as error:
+            print("Server not ready (attempt %d/%d): %s" % (attempt, max_attempts, error))
+        time.sleep(retry_interval)
+
+    print("\nError: Server did not become ready after %d attempts." % max_attempts)
+    exit(1)
+
+
 # use dcr to register a client
 def dcr():
     print("\nDynamic Client Registration")
-    try:
-        response = requests.post(url=constants.DCR_ENDPOINT, headers=constants.DCR_HEADERS,
-                             data=json.dumps(constants.DCR_BODY), verify=False)
-        response.raise_for_status()
-    except HTTPError as http_error:
-        print(http_error)
-        print(response.text)
-        exit(1)
-    except Exception as error:
-        print("\nError occurred: " + str(error))
-        exit(1)
-    else:
-        print("\nCompleted with status: " + str(response.status_code))
-        print(response.text)
+    # Right after startup the user store may not be ready to authenticate the admin yet, and the server answers
+    # with a 5xx. Retry server and connection errors; fail fast on client errors.
+    max_attempts = 10
+    retry_interval = 10  # seconds
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(url=constants.DCR_ENDPOINT, headers=constants.DCR_HEADERS,
+                                     data=json.dumps(constants.DCR_BODY), verify=False)
+            response.raise_for_status()
+        except HTTPError as http_error:
+            if response.status_code < 500:
+                print(http_error)
+                print(response.text)
+                exit(1)
+            print("DCR failed (attempt %d/%d): %s" % (attempt, max_attempts, http_error))
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as error:
+            print("DCR failed (attempt %d/%d): %s" % (attempt, max_attempts, error))
+        except Exception as error:
+            print("\nError occurred: " + str(error))
+            exit(1)
+        else:
+            print("\nCompleted with status: " + str(response.status_code))
+            print(response.text)
+            return
+        time.sleep(retry_interval)
+
+    print("\nError: Dynamic Client Registration did not succeed after %d attempts." % max_attempts)
+    exit(1)
 
 
 # retrieve the application ID associated with the provided application name
@@ -225,7 +262,13 @@ def set_user_claim_values(config_file_path):
 
     print("\nSetting user claim values")
     try:
-        response = requests.patch(url=constants.BASE_URL + "/scim2/Me", headers=headers, data=json.dumps(body), verify=False)
+        # /scim2/Me blocks self-updates of identity claims such as emailVerified and phoneVerified,
+        # so patch the admin user through the /scim2/Users endpoint with admin credentials.
+        response = requests.get(url=constants.BASE_URL + "/scim2/Me", headers=headers, verify=False)
+        response.raise_for_status()
+        user_id = json.loads(response.content)["id"]
+        response = requests.patch(url=constants.BASE_URL + "/scim2/Users/" + user_id, headers=constants.DCR_HEADERS,
+                                  data=json.dumps(body), verify=False)
         response.raise_for_status()
     except HTTPError as http_error:
         print(http_error)
@@ -357,6 +400,9 @@ def unpack_and_run(zip_file_name):
                 break
             if output:
                 print(output.strip())
+        # The "WSO2 Carbon started" line only means the OSGi runtime is up; wait
+        # until the web apps are actually serving requests before configuring.
+        wait_for_server_ready()
         rc = process.poll()
         return rc
     except FileNotFoundError:
@@ -485,7 +531,6 @@ if not is_process_running("wso2server"):
     unpack_and_run(path_to_is_zip)
 else:
     print("IS already running")
-
 
 dcr()
 subscribe_apis()

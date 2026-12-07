@@ -18,9 +18,7 @@
 
 package org.wso2.identity.integration.test.rest.api.server.consent.management.v2;
 
-import io.restassured.RestAssured;
 
-import static io.restassured.RestAssured.given;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpResponse;
@@ -142,7 +140,7 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
             authorizeAPIForApp(CONSENT_MANAGEMENT_API_IDENTIFIER);
         }
 
-        RestAssured.basePath = basePath;
+        requestBasePath = basePath;
         try {
             Response elementResponse = getResponseOfPost(ELEMENTS_ENDPOINT,
                     "{\"name\": \"consent_admin_mode_elem\", \"displayName\": \"Admin Mode Elem\","
@@ -173,7 +171,7 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
             consentResponse.then().assertThat().statusCode(HttpStatus.SC_CREATED);
             adminTestConsentId = consentResponse.jsonPath().getString("id");
         } finally {
-            RestAssured.basePath = "";
+            requestBasePath = "";
         }
     }
 
@@ -181,7 +179,7 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
     @Override
     public void testConclude() throws Exception {
 
-        RestAssured.basePath = basePath;
+        requestBasePath = basePath;
         try {
             if (adminTestUserId != null) {
                 scim2RestClient.deleteUser(adminTestUserId);
@@ -205,7 +203,7 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
             if (httpClient != null) {
                 httpClient.close();
             }
-            RestAssured.basePath = "";
+            requestBasePath = "";
             super.testConclude();
         }
     }
@@ -227,10 +225,10 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
     }
 
     @Test
-    public void testAdminListConsentsWithSubjectIdFilter() throws Exception {
+    public void testAdminListConsentsWithUserIdFilter() throws Exception {
 
         String token = getAdminToken(SCOPE_CONSENT_VIEW);
-        getResponseOfGetWithOAuth2(CONSENTS_ENDPOINT + "?subjectId=" + ADMIN_MODE_USER, token)
+        getResponseOfGetWithOAuth2(CONSENTS_ENDPOINT + "?userId=" + ADMIN_MODE_USER + "&relation=SUBJECT", token)
                 .then()
                 .log().ifValidationFails()
                 .assertThat()
@@ -483,8 +481,8 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
 
     /**
      * Adding a new authorizer without a {@code state} must leave it PENDING. PENDING authorizations
-     * are not exposed in the response DTO, so the user must be absent from the authorization list
-     * while the recomputed consent state becomes PENDING.
+     * are exposed in the response DTO, so the user must be present in the authorization list with a
+     * PENDING state while the recomputed consent state becomes PENDING.
      */
     @Test
     public void testAdminAddAuthorizerWithoutStateRemainsPending() throws Exception {
@@ -500,7 +498,8 @@ public class ConsentManagementV2AdminModeTest extends ConsentManagementV2TestBas
                 .statusCode(HttpStatus.SC_OK)
                 .body("id", equalTo(consentId))
                 .body("state", equalTo("PENDING"))
-                .body("authorizations.find { it.userId == '" + ADMIN_MODE_USER + "' }", nullValue());
+                .body("authorizations.find { it.userId == '" + ADMIN_MODE_USER + "' }.state",
+                        equalTo("PENDING"));
     }
 
     /**

@@ -7,9 +7,13 @@ WORKFLOW_BRANCH=${WORKFLOW_BRANCH#refs/heads/}
 
 # Define all available tests.
 declare -a ALL_TESTS=(
+    "is-tests-default-configuration-parallel"
     "is-tests-default-configuration"
     "is-test-rest-api"
+    "is-tests-oauth-client-secrets-parallel"
+    "is-tests-oauth-client-secrets"
     "is-test-webhooks"
+    "is-tests-scim2-parallel"
     "is-tests-scim2"
     "is-test-adaptive-authentication"
     "is-test-adaptive-authentication-nashorn"
@@ -18,6 +22,8 @@ declare -a ALL_TESTS=(
     "is-tests-uuid-user-store"
     "is-tests-federation"
     "is-tests-federation-restart"
+    "is-tests-connection-sharing"
+    "is-tests-oid4vp"
     "is-tests-jdbc-userstore"
     "is-tests-read-only-userstore"
     "is-tests-oauth-jwt-token-gen-enabled"

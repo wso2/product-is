@@ -18,7 +18,6 @@
 
 package org.wso2.identity.integration.test.rest.api.server.workflow.v1;
 
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpStatus;
@@ -36,6 +35,7 @@ import org.wso2.identity.integration.test.rest.api.user.common.model.UserObject;
 import org.wso2.identity.integration.test.restclients.SCIM2RestClient;
 
 import java.io.IOException;
+import java.util.Collections;
 
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.testng.Assert.assertEquals;
@@ -91,7 +91,7 @@ public class WorkflowRulesTest extends WorkflowBaseTest {
     public void init() throws Exception {
 
         super.testInit(API_VERSION, swaggerDefinition, tenant);
-        RestAssured.basePath = basePath;
+        requestBasePath = basePath;
         scim2RestClient = new SCIM2RestClient(serverURL, tenantInfo);
         cleanupWorkflowByName("User Approval Workflow");
 
@@ -105,9 +105,8 @@ public class WorkflowRulesTest extends WorkflowBaseTest {
                 .header(HttpHeaders.LOCATION, notNullValue());
         workflowId = extractIdFromLocationHeader(response);
 
-        String adminRoleId = scim2RestClient.getRoleIdByName("admin");
         String updateBody = readResource("update-workflow.json");
-        updateBody = updateBody.replace("{role-id}", adminRoleId);
+        updateBody = updateBody.replace("{role-id}", getApproverRoleId(scim2RestClient));
         getResponseOfPut(WORKFLOW_API_BASE_PATH + PATH_SEPARATOR + workflowId, updateBody)
                 .then()
                 .log().ifValidationFails()
@@ -144,20 +143,21 @@ public class WorkflowRulesTest extends WorkflowBaseTest {
     @AfterClass(alwaysRun = true)
     public void cleanup() throws Exception {
 
-        if (workflowAssociationId != null) {
-            getResponseOfDelete(WORKFLOW_ASSOCIATION_API_BASE_PATH + PATH_SEPARATOR + workflowAssociationId);
-        }
-        if (workflowId != null) {
-            getResponseOfDelete(WORKFLOW_API_BASE_PATH + PATH_SEPARATOR + workflowId);
-        }
-        if (testGroupId != null) {
-            scim2RestClient.deleteGroup(testGroupId);
-        }
-        if (groupMemberUserId != null) {
-            scim2RestClient.attemptUserDelete(groupMemberUserId);
-        }
-        if (nonGroupMemberUserId != null) {
-            scim2RestClient.deleteUser(nonGroupMemberUserId);
+        // Remove the workflow first so the DELETE_USER association does not turn the user deletes below into
+        // pending approvals.
+        try {
+            deleteWorkflowArtifacts(workflowAssociationId == null ? Collections.emptyList()
+                    : Collections.singletonList(workflowAssociationId), workflowId);
+        } finally {
+            if (testGroupId != null) {
+                scim2RestClient.deleteGroup(testGroupId);
+            }
+            if (groupMemberUserId != null) {
+                scim2RestClient.attemptUserDelete(groupMemberUserId);
+            }
+            if (nonGroupMemberUserId != null) {
+                scim2RestClient.deleteUser(nonGroupMemberUserId);
+            }
         }
     }
 
@@ -229,11 +229,7 @@ public class WorkflowRulesTest extends WorkflowBaseTest {
      */
     private void approveFirstPendingTask() {
 
-        Response listResp = getResponseOfGetNoFilter(APPROVAL_API_PATH);
-        listResp.then().log().ifValidationFails().assertThat().statusCode(HttpStatus.SC_OK);
-
-        String taskId = listResp.jsonPath().getString("[0].id");
-        assertNotNull(taskId, "Approval task has not get assigned.");
+        String taskId = getFirstApprovalTaskId(APPROVAL_API_PATH, scim2RestClient);
 
         String endpoint = String.format(APPROVAL_API_PATH + "/%s/state", taskId);
         String approvePayload = "{\n  \"action\":\"APPROVE\"\n}";
