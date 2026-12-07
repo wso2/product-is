@@ -1,0 +1,79 @@
+# This workflow deletes branches in this repository whose last commit is older than the configured age.
+# Protected branches, branches with an open pull request and the long-lived branches matched by
+# PROTECTED_BRANCH_REGEX are never deleted.
+#
+# Scheduled runs are always dry runs: they only list the branches that would be deleted.
+# To delete, run the workflow manually with "dry_run" unchecked.
+# Every deleted branch is logged with the command to recreate it ("git branch '<name>' '<sha>'").
+
+name: Stale Branch Cleanup
+
+on:
+  schedule:
+    # Every Monday at 03:00 UTC
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list the branches that would be deleted'
+        type: boolean
+        default: true
+      max_age:
+        description: 'Delete branches with no commit since this git-log date (e.g. "6 months ago")'
+        type: string
+        default: '6 months ago'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: stale-branch-cleanup
+  cancel-in-progress: false
+
+env:
+  # Long-lived branches that must never be deleted even though they are not protected.
+  PROTECTED_BRANCH_REGEX: '^(master|main|next|release-.*|archive_.*|[0-9]+\.[0-9x]+.*|integration-test-v2)$'
+
+jobs:
+  cleanup:
+    if: github.repository == 'wso2/product-is'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete stale branches
+        id: delete
+        # beatlabs/delete-old-branches-action v0.0.11
+        uses: beatlabs/delete-old-branches-action@4eeeb8740ff8b3cb310296ddd6b43c3387734588
+        with:
+          repo_token: ${{ github.token }}
+          date: ${{ inputs.max_age || '6 months ago' }}
+          dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
+          delete_tags: false
+          default_branches: master,main
+          extra_protected_branch_regex: ${{ env.PROTECTED_BRANCH_REGEX }}
+          exclude_open_pr_branches: true
+
+      - name: Summary
+        env:
+          WAS_DRY_RUN: ${{ steps.delete.outputs.was_dry_run }}
+          BRANCHES: ${{ steps.delete.outputs.deleted_branches }}
+        run: |
+          {
+            if [[ "$WAS_DRY_RUN" == "true" ]]; then
+              echo "### Stale branches (dry run, nothing deleted)"
+            else
+              echo "### Deleted stale branches"
+            fi
+            count=0
+            for b in $BRANCHES; do
+              echo "- \`$b\`"
+              count=$((count + 1))
+            done
+            echo
+            echo "Total: $count"
+          } >> "$GITHUB_STEP_SUMMARY"
