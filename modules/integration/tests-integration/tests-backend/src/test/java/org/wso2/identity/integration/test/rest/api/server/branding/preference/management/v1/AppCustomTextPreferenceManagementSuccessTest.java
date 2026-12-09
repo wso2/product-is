@@ -51,9 +51,11 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
     private static final String CUSTOM_TEXT_RESOLVE_PATH = "/branding-preference/text/resolve";
     private static final String APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS = "?type=%s&name=%s";
     private static final String L1_ORG_NAME = "app-custom-text-l1-org";
+    private static final String OTHER_APP_NAME = "app-custom-text-other-app";
 
     private OrgMgtRestClient orgMgtRestClient;
     private String rootAppId;
+    private String otherAppId;
     private String level1AppId;
     private String level1OrgId;
 
@@ -87,6 +89,7 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
         // Create a child organization and an application shared with it.
         level1OrgId = orgMgtRestClient.addOrganization(L1_ORG_NAME);
         rootAppId = createTestApp();
+        otherAppId = createTestApp(OTHER_APP_NAME);
         shareAppWithAllChildren(rootAppId);
         level1AppId = oAuth2RestClient.getAppIdUsingAppNameInOrganization(TEST_APP_NAME,
                 orgMgtRestClient.switchM2MToken(level1OrgId));
@@ -99,10 +102,13 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
         requestBasePath = basePath;
         getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
                 String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, rootAppId));
+        getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
+                String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, otherAppId));
         getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH);
 
         super.conclude();
         deleteTestApp(rootAppId);
+        deleteTestApp(otherAppId);
         orgMgtRestClient.deleteOrganization(level1OrgId);
         oAuth2RestClient.closeHttpClient();
         orgMgtRestClient.closeHttpClient();
@@ -237,8 +243,15 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
     public void testDeleteAllAppCustomText() throws Exception {
 
         addOrgCustomText();
+        // Add custom text for another application, which must not be deleted.
+        Response response = getResponseOfPost(CUSTOM_TEXT_API_BASE_PATH,
+                readResource(ADD_APP_CUSTOM_TEXT_RESOURCE_FILE).replace(APP_ID_PLACEHOLDER, otherAppId));
+        response.then()
+                .log().ifValidationFails()
+                .assertThat()
+                .statusCode(HttpStatus.SC_CREATED);
 
-        Response response = getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
+        response = getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
                 String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, rootAppId));
         response.then()
                 .log().ifValidationFails()
@@ -251,6 +264,15 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
                 .assertThat()
                 .statusCode(HttpStatus.SC_NOT_FOUND)
                 .body("code", equalTo("BPM-60006"));
+
+        response = getAppCustomText(otherAppId);
+        response.then()
+                .log().ifValidationFails()
+                .assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("type", equalTo(APPLICATION_TYPE))
+                .body("name", equalTo(otherAppId));
+        assertCustomTextPreference(ADD_APP_CUSTOM_TEXT_RESOURCE_FILE, response);
     }
 
     @Test(description = "Resolve the custom text of an application without application custom text.",
