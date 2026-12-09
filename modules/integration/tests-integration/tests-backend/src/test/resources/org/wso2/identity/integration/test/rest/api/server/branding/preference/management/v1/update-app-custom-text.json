@@ -1,0 +1,12 @@
+{
+  "type": "APP",
+  "name": "app-id",
+  "locale": "en-US",
+  "screen": "login",
+  "preference": {
+    "login": "Sign In to Updated App",
+    "welcome": "Welcome to Updated App",
+    "username": "Updated App Username",
+    "password": "Updated App Password"
+  }
+}
