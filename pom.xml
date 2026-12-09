@@ -2767,7 +2767,7 @@
 
         <!--Carbon Identity Framework Version-->
 
-        <carbon.identity.framework.version>7.11.299</carbon.identity.framework.version>
+        <carbon.identity.framework.version>7.11.300</carbon.identity.framework.version>
 
         <carbon.identity.framework.version.range>[5.14.67, 8.0.0)</carbon.identity.framework.version.range>
 
@@ -2859,7 +2859,7 @@
         <identity.outbound.auth.adapter.version>1.1.5</identity.outbound.auth.adapter.version>
 
         <!-- Local Authentication API Connector Version -->
-        <identity.local.auth.api.version>3.1.0</identity.local.auth.api.version>
+        <identity.local.auth.api.version>3.1.1</identity.local.auth.api.version>
 
         <!-- OAuth2 Grant Type extensions -->
         <identity.oauth2.jwt.bearer.grant.version>2.4.2</identity.oauth2.jwt.bearer.grant.version>
@@ -2917,7 +2917,7 @@
         <!-- Identity Portal Versions -->
         <identity.apps.console.version>4.41.8</identity.apps.console.version>
         <identity.apps.myaccount.version>4.6.5</identity.apps.myaccount.version>
-        <identity.apps.core.version>5.12.11</identity.apps.core.version>
+        <identity.apps.core.version>5.12.12</identity.apps.core.version>
         <identity.apps.tests.version>1.6.392</identity.apps.tests.version>
 
         <!-- Charon -->
