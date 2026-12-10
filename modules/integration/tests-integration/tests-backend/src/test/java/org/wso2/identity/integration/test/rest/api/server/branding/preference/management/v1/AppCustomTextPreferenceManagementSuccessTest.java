@@ -19,6 +19,7 @@
 package org.wso2.identity.integration.test.rest.api.server.branding.preference.management.v1;
 
 import io.restassured.response.Response;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpHeaders;
 import org.apache.http.HttpStatus;
 import org.json.JSONObject;
@@ -32,6 +33,10 @@ import org.wso2.carbon.automation.engine.context.TestUserMode;
 import org.wso2.identity.integration.test.restclients.OAuth2RestClient;
 import org.wso2.identity.integration.test.restclients.OrgMgtRestClient;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.core.IsNull.notNullValue;
@@ -52,6 +57,7 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
     private static final String APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS = "?type=%s&name=%s";
     private static final String L1_ORG_NAME = "app-custom-text-l1-org";
     private static final String OTHER_APP_NAME = "app-custom-text-other-app";
+    private static final long APP_SHARE_WAIT_SECONDS = 30L;
 
     private OrgMgtRestClient orgMgtRestClient;
     private String rootAppId;
@@ -91,27 +97,29 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
         rootAppId = createTestApp();
         otherAppId = createTestApp(OTHER_APP_NAME);
         shareAppWithAllChildren(rootAppId);
-        level1AppId = oAuth2RestClient.getAppIdUsingAppNameInOrganization(TEST_APP_NAME,
-                orgMgtRestClient.switchM2MToken(level1OrgId));
+        level1AppId = waitForSharedAppId(TEST_APP_NAME, level1OrgId);
     }
 
     @AfterClass(alwaysRun = true)
     public void testConclude() throws Exception {
 
-        // Remove any custom text left behind by a failed test.
         requestBasePath = basePath;
-        getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
-                String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, rootAppId));
-        getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
-                String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, otherAppId));
-        getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH);
+        try {
+            // Remove any custom text left behind by a failed test.
+            getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
+                    String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, rootAppId));
+            getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH +
+                    String.format(APP_CUSTOM_TEXT_DELETE_ALL_QUERY_PARAMS, APPLICATION_TYPE, otherAppId));
+            getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH);
 
-        super.conclude();
-        deleteTestApp(rootAppId);
-        deleteTestApp(otherAppId);
-        orgMgtRestClient.deleteOrganization(level1OrgId);
-        oAuth2RestClient.closeHttpClient();
-        orgMgtRestClient.closeHttpClient();
+            super.conclude();
+            deleteTestApp(rootAppId);
+            deleteTestApp(otherAppId);
+            orgMgtRestClient.deleteOrganization(level1OrgId);
+        } finally {
+            oAuth2RestClient.closeHttpClient();
+            orgMgtRestClient.closeHttpClient();
+        }
     }
 
     @Test(description = "Add custom text for an application.")
@@ -125,8 +133,8 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
                 .assertThat()
                 .statusCode(HttpStatus.SC_CREATED)
                 .header(HttpHeaders.LOCATION, notNullValue())
-                .header(HttpHeaders.LOCATION, containsString("type=" + APPLICATION_TYPE))
-                .header(HttpHeaders.LOCATION, containsString("name=" + rootAppId))
+                .header(HttpHeaders.LOCATION, containsString(String.format(TYPE_QUERY_PARAM, APPLICATION_TYPE)))
+                .header(HttpHeaders.LOCATION, containsString(String.format(NAME_QUERY_PARAM, rootAppId)))
                 .body("type", equalTo(APPLICATION_TYPE))
                 .body("name", equalTo(rootAppId))
                 .body("screen", equalTo(LOGIN_SCREEN))
@@ -290,6 +298,32 @@ public class AppCustomTextPreferenceManagementSuccessTest extends AppBrandingPre
                 .body("resolvedFrom.organization", equalTo(tenant))
                 .body("resolvedFrom.application", nullValue());
         assertCustomTextPreference(ADD_ORG_CUSTOM_TEXT_RESOURCE_FILE, response);
+    }
+
+    /**
+     * Poll the child organization until the shared application is available there.
+     *
+     * @param appName Name of the application shared from the root organization.
+     * @param orgId   ID of the child organization.
+     * @return ID of the shared application in the child organization.
+     */
+    private String waitForSharedAppId(String appName, String orgId) throws Exception {
+
+        String switchedM2MToken = orgMgtRestClient.switchM2MToken(orgId);
+        AtomicReference<String> sharedAppId = new AtomicReference<>();
+        await("shared application '" + appName + "' in organization: " + orgId)
+                .atMost(APP_SHARE_WAIT_SECONDS, TimeUnit.SECONDS)
+                .pollInterval(1, TimeUnit.SECONDS)
+                .ignoreExceptions()
+                .until(() -> {
+                    String appId = oAuth2RestClient.getAppIdUsingAppNameInOrganization(appName, switchedM2MToken);
+                    if (StringUtils.isBlank(appId)) {
+                        return false;
+                    }
+                    sharedAppId.set(appId);
+                    return true;
+                });
+        return sharedAppId.get();
     }
 
     private Response getAppCustomText(String appId) {

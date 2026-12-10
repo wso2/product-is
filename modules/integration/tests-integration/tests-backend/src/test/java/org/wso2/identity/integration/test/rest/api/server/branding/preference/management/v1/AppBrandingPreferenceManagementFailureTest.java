@@ -153,25 +153,28 @@ public class AppBrandingPreferenceManagementFailureTest extends AppBrandingPrefe
     public void testAddAppCustomTextConflict() throws Exception {
 
         String body = readResource(ADD_APP_CUSTOM_TEXT_RESOURCE_FILE).replace(APP_ID_PLACEHOLDER, testAppId);
-        Response response = getResponseOfPost(CUSTOM_TEXT_API_BASE_PATH, body);
-        response.then()
-                .log().ifValidationFails()
-                .assertThat()
-                .statusCode(HttpStatus.SC_CREATED);
+        try {
+            Response response = getResponseOfPost(CUSTOM_TEXT_API_BASE_PATH, body);
+            response.then()
+                    .log().ifValidationFails()
+                    .assertThat()
+                    .statusCode(HttpStatus.SC_CREATED);
 
-        Response conflictingResponse = getResponseOfPost(CUSTOM_TEXT_API_BASE_PATH, body);
-        validateErrorResponse(conflictingResponse, HttpStatus.SC_CONFLICT, "BPM-60007");
-        conflictingResponse.then()
-                .assertThat()
-                .body("description", containsString(testAppId));
-
-        // Delete all the custom text of the application.
-        response = getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH + QUERY_PARAM_SEPARATOR +
-                String.format(TYPE_QUERY_PARAM, APPLICATION_TYPE) + AMPERSAND + "name=" + testAppId);
-        response.then()
-                .log().ifValidationFails()
-                .assertThat()
-                .statusCode(HttpStatus.SC_NO_CONTENT);
+            Response conflictingResponse = getResponseOfPost(CUSTOM_TEXT_API_BASE_PATH, body);
+            validateErrorResponse(conflictingResponse, HttpStatus.SC_CONFLICT, "BPM-60007");
+            conflictingResponse.then()
+                    .assertThat()
+                    .body("description", containsString(testAppId));
+        } finally {
+            // Delete all the custom text of the application, even if an assertion fails.
+            Response response = getResponseOfDelete(CUSTOM_TEXT_API_BASE_PATH + QUERY_PARAM_SEPARATOR +
+                    String.format(TYPE_QUERY_PARAM, APPLICATION_TYPE) + AMPERSAND +
+                    String.format(NAME_QUERY_PARAM, testAppId));
+            response.then()
+                    .log().ifValidationFails()
+                    .assertThat()
+                    .statusCode(HttpStatus.SC_NO_CONTENT);
+        }
     }
 
     @Test(description = "Get the custom text of an application that has no custom text.")
