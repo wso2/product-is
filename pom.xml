@@ -2767,7 +2767,7 @@
 
         <!--Carbon Identity Framework Version-->
 
-        <carbon.identity.framework.version>7.11.299</carbon.identity.framework.version>
+        <carbon.identity.framework.version>7.11.301</carbon.identity.framework.version>
 
         <carbon.identity.framework.version.range>[5.14.67, 8.0.0)</carbon.identity.framework.version.range>
 
@@ -2788,13 +2788,13 @@
         <carbon.consent.mgt.version>2.9.23</carbon.consent.mgt.version>
 
         <!--Identity Governance Version-->
-        <identity.governance.version>1.16.57</identity.governance.version>
+        <identity.governance.version>1.16.58</identity.governance.version>
 
         <!--Identity Carbon Versions-->
         <identity.carbon.auth.saml2.version>5.12.5</identity.carbon.auth.saml2.version>
         <identity.carbon.auth.mutual.ssl.version>5.6.0</identity.carbon.auth.mutual.ssl.version>
         <identity.carbon.auth.iwa.version>5.5.2</identity.carbon.auth.iwa.version>
-        <identity.carbon.auth.rest.version>1.12.17</identity.carbon.auth.rest.version>
+        <identity.carbon.auth.rest.version>1.12.18</identity.carbon.auth.rest.version>
 
         <!-- Identity Inbound Versions   -->
         <identity.inbound.auth.oauth.version>7.5.113</identity.inbound.auth.oauth.version>
@@ -2820,7 +2820,7 @@
         <identity.event.handler.account.lock.version>1.12.2</identity.event.handler.account.lock.version>
         <identity.event.handler.notification.version>1.13.13</identity.event.handler.notification.version>
 
-        <org.wso2.identity.webhook.event.handlers.version>1.2.26</org.wso2.identity.webhook.event.handlers.version>
+        <org.wso2.identity.webhook.event.handlers.version>1.2.27</org.wso2.identity.webhook.event.handlers.version>
         <org.wso2.identity.event.publishers.version>1.2.5</org.wso2.identity.event.publishers.version>
         <org.wso2.identity.customer.data.service.version>0.1.32</org.wso2.identity.customer.data.service.version>
 
