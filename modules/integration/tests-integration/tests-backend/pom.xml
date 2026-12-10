@@ -27,6 +27,10 @@
     <artifactId>org.wso2.carbon.identity.integration.backend.test</artifactId>
     <packaging>jar</packaging>
 
+    <properties>
+        <skipBasicAuthCompatPatch>false</skipBasicAuthCompatPatch>
+    </properties>
+
     <profiles>
         <profile>
             <!--The profile below will activate the profile by default or when the system property "integration" is specified with any value-->
@@ -439,6 +443,24 @@
             <plugin>
                 <artifactId>maven-antrun-plugin</artifactId>
                 <executions>
+                    <execution>
+                        <id>patch-basic-auth-compatibility</id>
+                        <phase>process-test-resources</phase>
+                        <configuration>
+                            <tasks>
+                                <exec executable="bash" failonerror="true">
+                                    <env key="SKIP_BASIC_AUTH_COMPAT_PATCH" value="${skipBasicAuthCompatPatch}" />
+                                    <arg value="${project.basedir}/scripts/patch-basic-auth-compat.sh" />
+                                    <arg value="-n" />
+                                    <arg value="-p" />
+                                    <arg value="${project.basedir}/../../../distribution/target/wso2is-${project.version}.zip" />
+                                </exec>
+                            </tasks>
+                        </configuration>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
                     <!--TODO: Remove this execution once tomcat dependency issue was resolved-->
                     <execution>
                         <id>packaging-sample-war-artifacts-without-slf4j</id>
