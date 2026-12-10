@@ -1,0 +1,11 @@
+{
+  "type": "APP",
+  "name": "app-id",
+  "locale": "en-US",
+  "screen": "login",
+  "preference": {
+    "login": "Sign In to App",
+    "welcome": "Welcome to App",
+    "username": "App Username"
+  }
+}

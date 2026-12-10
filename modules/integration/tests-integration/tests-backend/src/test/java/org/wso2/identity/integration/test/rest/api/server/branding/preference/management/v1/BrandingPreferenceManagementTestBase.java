@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2024, WSO2 LLC. (http://www.wso2.com).
+ * Copyright (c) 2021-2026, WSO2 LLC. (http://www.wso2.com).
  *
  * WSO2 LLC. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -51,6 +51,7 @@ public class BrandingPreferenceManagementTestBase extends RESTAPIServerTestBase 
     public static final String PREFERENCE_COMPONENT_WITH_QUERY_PARAM = "?type=%s&name=%s&locale=%s";
     public static final String CUSTOM_TEXT_COMPONENT_WITH_QUERY_PARAM = "?type=%s&name=%s&screen=%s&locale=%s";
     public static final String TYPE_QUERY_PARAM = "type=%s";
+    public static final String NAME_QUERY_PARAM = "name=%s";
     public static final String LOCALE_QUERY_PARAM = "locale=%s";
     public static final String SCREEN_QUERY_PARAM = "screen=%s";
     public static final String RESTRICTED_TO_PUBLISHED_QUERY_PARAM = "restrictToPublished=%s";

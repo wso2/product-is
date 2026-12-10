@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024, WSO2 LLC. (http://www.wso2.com).
+ * Copyright (c) 2024-2026, WSO2 LLC. (http://www.wso2.com).
  *
  * WSO2 LLC. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -48,6 +48,11 @@ public class AppBrandingPreferenceManagementTestBase extends BrandingPreferenceM
 
     protected String createTestApp() throws Exception {
 
+        return createTestApp(TEST_APP_NAME);
+    }
+
+    protected String createTestApp(String appName) throws Exception {
+
         List<String> grantTypes = new ArrayList<>();
         Collections.addAll(grantTypes, "authorization_code");
 
@@ -60,7 +65,7 @@ public class AppBrandingPreferenceManagementTestBase extends BrandingPreferenceM
 
         ApplicationModel application = new ApplicationModel();
         application.setInboundProtocolConfiguration(inboundProtocolsConfig);
-        application.setName(TEST_APP_NAME);
+        application.setName(appName);
         application.setEnhancedOrgAuthenticationEnabled(false);
 
         return oAuth2RestClient.createApplication(application);
