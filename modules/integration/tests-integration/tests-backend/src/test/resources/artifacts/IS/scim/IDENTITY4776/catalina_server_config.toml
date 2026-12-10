@@ -40,3 +40,6 @@ maxThreads = "1"
 
 [transport.http]
 maxThreads = "1"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

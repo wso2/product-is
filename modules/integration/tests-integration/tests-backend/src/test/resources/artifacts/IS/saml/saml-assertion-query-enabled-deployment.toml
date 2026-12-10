@@ -37,3 +37,6 @@ password = "wso2carbon"
 
 [saml.extensions]
 assertion_builder= "org.wso2.carbon.identity.sso.saml.builders.assertion.ExtendedDefaultAssertionBuilder"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

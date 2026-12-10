@@ -49,3 +49,6 @@ app_password = "dashboard"
 [oauth]
 drop_unregistered_scopes = false
 allowed_scopes = ["internal_test", "test"]
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

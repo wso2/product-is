@@ -21,8 +21,13 @@ package org.wso2.identity.integration.common.extension.server;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.wso2.carbon.automation.engine.annotations.ExecutionEnvironment;
 import org.wso2.carbon.automation.extensions.ExtensionConstants;
 import org.wso2.carbon.automation.extensions.servers.carbonserver.CarbonServerExtension;
+import org.wso2.carbon.automation.extensions.servers.carbonserver.TestServerManager;
+import org.wso2.identity.integration.common.utils.CarbonTestServerManager;
+
+import javax.xml.xpath.XPathExpressionException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -39,13 +44,30 @@ public class IdentityServerExtension extends CarbonServerExtension {
 
     private static final String BACKUP_TEST_PACK = "backup-test-pack";
     private static final String BACKUP_LOCATION = "backup-location";
+    private static final String PORT_OFFSET_COMMAND = "-DportOffset";
+
+    /*
+     * The server lifecycle of CarbonServerExtension is reproduced here, instead of calling super, so that the server
+     * is set up by CarbonTestServerManager, which adds the integration-test configurations to the deployment.toml of
+     * the extracted pack before the server starts.
+     */
+    private TestServerManager serverManager;
+    private String executionEnvironment;
 
     @Override
     public void initiate() {
 
         // We have to override this method since this class is loaded by reflection and "getDeclaredMethod()" is used to
         // call this method. "getDeclaredMethod()" does not go through inheritance hierarchy.
-        super.initiate();
+        try {
+            if (getParameters().get(PORT_OFFSET_COMMAND) == null) {
+                getParameters().put(PORT_OFFSET_COMMAND, "0");
+            }
+            serverManager = new CarbonTestServerManager(getAutomationContext(), null, getParameters());
+            executionEnvironment = getAutomationContext().getConfigurationValue("//executionEnvironment/text()");
+        } catch (XPathExpressionException e) {
+            handleException("Error while initiating test environment", e);
+        }
     }
 
     @Override
@@ -53,7 +75,14 @@ public class IdentityServerExtension extends CarbonServerExtension {
 
         // We have to override this method since this class is loaded by reflection and "getDeclaredMethod()" is used to
         // call this method. "getDeclaredMethod()" does not go through inheritance hierarchy.
-        super.onExecutionStart();
+        try {
+            if (isStandaloneEnvironment()) {
+                String carbonHome = serverManager.startServer();
+                System.setProperty(ExtensionConstants.CARBON_HOME, carbonHome);
+            }
+        } catch (Exception e) {
+            handleException("Fail to start carbon server", e);
+        }
     }
 
     @Override
@@ -76,7 +105,24 @@ public class IdentityServerExtension extends CarbonServerExtension {
             }
         }
 
-        super.onExecutionFinish();
+        try {
+            if (isStandaloneEnvironment()) {
+                serverManager.stopServer();
+            }
+        } catch (Exception e) {
+            handleException("Fail to stop carbon server", e);
+        }
+    }
+
+    private boolean isStandaloneEnvironment() {
+
+        return ExecutionEnvironment.STANDALONE.name().equalsIgnoreCase(executionEnvironment);
+    }
+
+    private void handleException(String message, Exception e) {
+
+        log.error(message, e);
+        throw new RuntimeException(message, e);
     }
 
     private void backUpTheDirectory(String sourceDirPath, String zipFilePath) throws IOException {

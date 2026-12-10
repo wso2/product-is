@@ -65,3 +65,6 @@ name ="x509CertificateAuthenticator"
 enable=true
 AuthenticationEndpoint="https://localhost:8443/x509-certificate-servlet"
 username= "CN"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

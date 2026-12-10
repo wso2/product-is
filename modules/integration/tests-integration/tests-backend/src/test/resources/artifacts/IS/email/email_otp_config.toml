@@ -45,3 +45,6 @@ federatedEmailAttributeKey = "email"
 EmailOTPEnableByUserClaim = true
 CaptureAndUpdateEmailAddress = true
 showEmailAddressInUI = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -45,3 +45,6 @@ showAuthFailureReason = true
 
 [oauth.grant_type.password]
 show_auth_failure_reason = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

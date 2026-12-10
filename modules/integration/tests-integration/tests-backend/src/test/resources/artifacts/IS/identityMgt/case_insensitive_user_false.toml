@@ -41,3 +41,6 @@ CaseInsensitiveUsername = "false"
 
 [identity_mgt.account_locking]
 enable_account_locking = "true"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -61,3 +61,6 @@ id = "das_publisher"
 type = "org.wso2.carbon.identity.core.handler.AbstractIdentityHandler"
 name = "org.wso2.carbon.identity.data.publisher.oauth.listener.OAuthTokenIssuanceDASDataPublisher"
 order = "13"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

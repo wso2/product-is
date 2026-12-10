@@ -40,3 +40,6 @@ enable=true
 priority="1"
 assertion_consumer_service_url = "https://localhost:9853/acs"
 identity_provider_sso_service_url = "https://localhost:9853/samlsso"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

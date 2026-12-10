@@ -55,3 +55,6 @@ hostname= "localhost"
 port= 3025
 enable_start_tls= true
 enable_authentication= true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

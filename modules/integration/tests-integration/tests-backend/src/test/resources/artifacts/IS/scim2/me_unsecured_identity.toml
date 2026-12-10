@@ -50,3 +50,6 @@ permission = ""
 
 [resource_access_control.scim2_me_patch_method]
 permission = ""
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

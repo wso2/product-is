@@ -52,3 +52,6 @@ enable_email_domain= true
 
 [identity_mgt.user_self_registration]
 allow_self_registration = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -51,3 +51,6 @@ defaultAutoCommit = true
 
 [authentication.consent]
 data_source = "jdbc/CONSENT_DB"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

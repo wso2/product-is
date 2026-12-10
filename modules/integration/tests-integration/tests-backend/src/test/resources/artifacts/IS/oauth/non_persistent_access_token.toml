@@ -42,3 +42,6 @@ prompt_consent = false
 persist_access_token = false
 persist_refresh_token = false
 retain_revoked_token = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

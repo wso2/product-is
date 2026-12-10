@@ -49,3 +49,6 @@ app_password = "dashboard"
 [tenant_context]
 enable_tenant_qualified_urls = false
 enable_tenanted_sessions = false
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

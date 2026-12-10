@@ -58,3 +58,6 @@ enable_authentication= true
 
 [identity_mgt.username_recovery.non_unique_user]
 enabled = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

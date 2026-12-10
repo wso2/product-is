@@ -24,9 +24,26 @@ import org.wso2.carbon.automation.extensions.servers.carbonserver.TestServerMana
 
 import javax.xml.xpath.XPathExpressionException;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.Map;
 
 public class CarbonTestServerManager extends TestServerManager {
+
+    private static final String BASIC_AUTH_COMPATIBILITY_SETTING_HEADER =
+            "[compatibility_setting.basic_auth.disable_basic_auth]";
+
+    /**
+     * Basic Auth is disabled by default for organizations created after the basicAuth.disableBasicAuth compatibility
+     * setting's timestamp reference, which includes a freshly extracted test pack. The integration tests rely on
+     * Basic Auth, so it is re-enabled for every organization of the test server.
+     */
+    private static final String BASIC_AUTH_COMPATIBILITY_SETTING_CONFIG =
+            BASIC_AUTH_COMPATIBILITY_SETTING_HEADER + "\n" +
+            "default_value = false\n";
 
     public CarbonTestServerManager(AutomationContext context) {
         super(context);
@@ -59,6 +76,29 @@ public class CarbonTestServerManager extends TestServerManager {
 
     public void stopServer() throws AutomationFrameworkException {
         super.stopServer();
+    }
+
+    @Override
+    public void configureServer() throws AutomationFrameworkException {
+
+        super.configureServer();
+        enableBasicAuthCompatibilitySetting();
+    }
+
+    private void enableBasicAuthCompatibilitySetting() throws AutomationFrameworkException {
+
+        Path deploymentToml = Paths.get(getCarbonHome(), "repository", "conf", "deployment.toml");
+        try {
+            String content = new String(Files.readAllBytes(deploymentToml), StandardCharsets.UTF_8);
+            if (content.contains(BASIC_AUTH_COMPATIBILITY_SETTING_HEADER)) {
+                return;
+            }
+            byte[] config = ("\n" + BASIC_AUTH_COMPATIBILITY_SETTING_CONFIG).getBytes(StandardCharsets.UTF_8);
+            Files.write(deploymentToml, config, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new AutomationFrameworkException("Failed to enable the basicAuth compatibility setting in "
+                    + deploymentToml, e);
+        }
     }
 
 }

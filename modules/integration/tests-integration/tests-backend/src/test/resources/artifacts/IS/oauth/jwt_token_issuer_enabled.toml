@@ -37,3 +37,6 @@ password = "wso2carbon"
 
 [oauth.token_generation]
 access_token_type = "self_contained"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

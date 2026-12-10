@@ -46,3 +46,6 @@ prompt = false
 
 [event.default_listener.consent_mgt_handler]
 enable = false
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -43,3 +43,6 @@ type = "PKCS12"
 
 [authentication.jit_provisioning]
 associating_to_existing_user = "true"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

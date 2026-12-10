@@ -43,3 +43,6 @@ type = "PKCS12"
 
 [connector.challenge_questions]
 enable = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

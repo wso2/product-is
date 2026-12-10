@@ -42,3 +42,6 @@ http_method = "all"
 
 [AdaptiveAuth]
 ScriptEngine = "openjdkNashorn"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

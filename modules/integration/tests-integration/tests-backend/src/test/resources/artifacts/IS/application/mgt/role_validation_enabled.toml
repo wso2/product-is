@@ -48,3 +48,6 @@ app_password= "dashboard"
 
 [application_mgt]
 enable_role_validation = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

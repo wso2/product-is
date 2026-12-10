@@ -83,3 +83,6 @@ app_password= "dashboard"
 
 [AdaptiveAuth]
 ScriptEngine = "nashorn"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

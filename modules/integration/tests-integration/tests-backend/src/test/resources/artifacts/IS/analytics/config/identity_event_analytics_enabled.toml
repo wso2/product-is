@@ -46,3 +46,6 @@ enable = false
 
 [identity_mgt.saml_logout_handler]
 enable = false
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

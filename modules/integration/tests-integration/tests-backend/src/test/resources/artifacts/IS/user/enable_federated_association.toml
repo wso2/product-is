@@ -37,3 +37,6 @@ password = "wso2carbon"
 
 [identity_mgt.user_onboarding]
 ask_password_from_user = false
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

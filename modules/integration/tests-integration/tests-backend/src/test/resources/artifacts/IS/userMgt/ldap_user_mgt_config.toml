@@ -38,3 +38,6 @@ password = "$env{AGENTIDENTITY_DATABASE_PASSWORD}"
 [keystore.primary]
 file_name = "wso2carbon.p12"
 password = "wso2carbon"
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -50,3 +50,6 @@ http_method = "all"
 allowed_auth_handlers = ["BasicClientAuthentication"]
 scopes = ["internal_oauth2_introspect"]
 
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

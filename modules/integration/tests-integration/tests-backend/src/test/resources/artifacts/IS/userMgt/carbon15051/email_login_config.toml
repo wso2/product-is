@@ -40,3 +40,6 @@ password = "wso2carbon"
 
 [tenant_mgt]
 enable_email_domain = true
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false

@@ -37,3 +37,6 @@ password = "wso2carbon"
 
 [authentication.consent]
 prompt = false
+
+[compatibility_setting.basic_auth.disable_basic_auth]
+default_value = false
