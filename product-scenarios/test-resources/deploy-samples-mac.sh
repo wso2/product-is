@@ -24,11 +24,11 @@ cd target
 wget archive.apache.org/dist/tomcat/tomcat-8/v8.5.35/bin/apache-tomcat-8.5.35.zip
 unzip apache-tomcat-8.5.35.zip
 
-wget https://readonly-maven.wso2.org/nexus/content/repositories/releases/org/wso2/is/org.wso2.sample.is.sso.agent/5.7.0/org.wso2.sample.is.sso.agent-5.7.0.war
+wget https://maven.wso2.org/nexus/content/repositories/releases/org/wso2/is/org.wso2.sample.is.sso.agent/5.7.0/org.wso2.sample.is.sso.agent-5.7.0.war
 unzip org.wso2.sample.is.sso.agent-5.7.0.war -d travelocity.com
 mv travelocity.com apache-tomcat-8.5.35/webapps/
 
-wget https://readonly-maven.wso2.org/nexus/content/repositories/releases/org/wso2/is/PassiveSTSSampleApp/5.7.0/PassiveSTSSampleApp-5.7.0.war
+wget https://maven.wso2.org/nexus/content/repositories/releases/org/wso2/is/PassiveSTSSampleApp/5.7.0/PassiveSTSSampleApp-5.7.0.war
 unzip PassiveSTSSampleApp-5.7.0.war -d PassiveSTSSampleApp
 mv PassiveSTSSampleApp apache-tomcat-8.5.35/webapps/
 

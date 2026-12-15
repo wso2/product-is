@@ -424,7 +424,7 @@
         <pluginRepository>
             <id>wso2-readonly-nexus-releases</id>
             <name>WSO2 internal Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/repositories/releases/</url>
+            <url>https://maven.wso2.org/nexus/content/repositories/releases/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -434,7 +434,7 @@
         <pluginRepository>
             <id>wso2-readonly-nexus-snapshots</id>
             <name>Apache Snapshot Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/repositories/snapshots/</url>
+            <url>https://maven.wso2.org/nexus/content/repositories/snapshots/</url>
             <snapshots>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -446,7 +446,7 @@
         <pluginRepository>
             <id>wso2-readonly-nexus-group-wso2-public</id>
             <name>WSO2 internal Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/</url>
+            <url>https://maven.wso2.org/nexus/content/groups/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -460,7 +460,7 @@
         <pluginRepository>
             <id>wso2.releases</id>
             <name>WSO2 internal Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/releases/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/releases/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -470,7 +470,7 @@
         <pluginRepository>
             <id>wso2.snapshots</id>
             <name>Apache Snapshot Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/snapshots/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/snapshots/</url>
             <snapshots>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -482,7 +482,7 @@
         <pluginRepository>
             <id>wso2-nexus</id>
             <name>WSO2 internal Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/wso2-public/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3123,7 +3123,7 @@
         <repository>
             <id>wso2-readonly-nexus-group-wso2-public</id>
             <name>WSO2 internal Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/</url>
+            <url>https://maven.wso2.org/nexus/content/groups/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3134,7 +3134,7 @@
         <repository>
             <id>wso2-readonly-nexus-releases</id>
             <name>WSO2 internal Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/repositories/releases/</url>
+            <url>https://maven.wso2.org/nexus/content/repositories/releases/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3145,7 +3145,7 @@
         <repository>
             <id>wso2-readonly-nexus-snapshots</id>
             <name>WSO2 Snapshot Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/repositories/snapshots/</url>
+            <url>https://maven.wso2.org/nexus/content/repositories/snapshots/</url>
             <snapshots>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3158,7 +3158,7 @@
         <repository>
             <id>wso2-nexus</id>
             <name>WSO2 internal Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/wso2-public/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3169,7 +3169,7 @@
         <repository>
             <id>wso2.releases</id>
             <name>WSO2 internal Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/releases/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/releases/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -3180,7 +3180,7 @@
         <repository>
             <id>wso2.snapshots</id>
             <name>WSO2 Snapshot Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/snapshots/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/snapshots/</url>
             <snapshots>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>

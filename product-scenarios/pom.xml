@@ -44,7 +44,7 @@
         <repository>
             <id>wso2-readonly-nexus-group-wso2-public</id>
             <name>WSO2 Repository (read-only)</name>
-            <url>https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/</url>
+            <url>https://maven.wso2.org/nexus/content/groups/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
@@ -54,7 +54,7 @@
         <repository>
             <id>wso2-nexus</id>
             <name>WSO2 Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/wso2-public/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
