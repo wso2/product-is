@@ -3177,6 +3177,22 @@
             </releases>
         </repository>
 
+        <!-- Same repository as wso2.releases, under an id that a build environment's
+             settings.xml does not define, so it cannot be redirected elsewhere. -->
+        <repository>
+            <id>wso2-choreolabs-releases</id>
+            <name>WSO2 Releases Repository</name>
+            <url>https://maven.choreolabs.com/nexus/repository/releases/</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>daily</updatePolicy>
+                <checksumPolicy>ignore</checksumPolicy>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+
         <repository>
             <id>wso2.snapshots</id>
             <name>WSO2 Snapshot Repository</name>
