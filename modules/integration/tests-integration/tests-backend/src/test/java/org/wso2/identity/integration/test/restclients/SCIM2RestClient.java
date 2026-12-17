@@ -432,6 +432,39 @@ public class SCIM2RestClient extends RestBaseClient {
     }
 
     /**
+     * Replace an existing user with a PUT request.
+     *
+     * @param jsonRequest JSON string of the user.
+     * @param userId      Id of the user.
+     * @return JSONObject of the HTTP response.
+     * @throws Exception If an error occurred while replacing the user.
+     */
+    public JSONObject replaceUserAndReturnResponse(String jsonRequest, String userId) throws Exception {
+
+        String endPointUrl = getUsersPath() + PATH_SEPARATOR + userId;
+
+        try (CloseableHttpResponse response = getResponseOfHttpPut(endPointUrl, jsonRequest, getHeaders())) {
+            return getJSONObject(EntityUtils.toString(response.getEntity(), "UTF-8"));
+        }
+    }
+
+    /**
+     * Replace the profile of the authenticated user via the /scim2/Me endpoint using an OAuth2 bearer token.
+     *
+     * @param jsonRequest JSON string of the user.
+     * @param bearerToken OAuth2 bearer token identifying the user.
+     * @return JSONObject of the HTTP response.
+     * @throws Exception If an error occurred while replacing the user.
+     */
+    public JSONObject replaceUserMeWithToken(String jsonRequest, String bearerToken) throws Exception {
+
+        try (CloseableHttpResponse response = getResponseOfHttpPut(getUsersMePath(), jsonRequest,
+                getHeadersWithBearerToken(bearerToken))) {
+            return getJSONObject(EntityUtils.toString(response.getEntity(), "UTF-8"));
+        }
+    }
+
+    /**
      * Search a user and get requested attributes.
      *
      * @param userSearchReq Json String of user search request.
