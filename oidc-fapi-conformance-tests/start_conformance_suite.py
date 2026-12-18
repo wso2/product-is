@@ -12,7 +12,8 @@ def start(file):
         while True:
             output = process.stdout.readline()
             if not output and process.poll() is not None:
-                break
+                raise Exception("docker compose exited with code " + str(process.returncode)
+                                + " before the conformance suite started")
             # compose v1 prints the container name (conformance-suite_server_1), v2 the service
             # name (server-1), which also matches a prefixed conformance-suite-server-1
             if (b'conformance-suite_server_1 exited with code 1' in output

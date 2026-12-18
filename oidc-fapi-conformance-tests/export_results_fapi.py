@@ -1,4 +1,3 @@
-import json
 import warnings
 import requests
 import sys
@@ -48,9 +47,18 @@ def get_failed_tests(plan):
 
 if __name__ == '__main__':
     failed_plan_details = dict()
-    contains_fails = False
     warnings.filterwarnings("ignore")
-    plan_list = json.loads(requests.get(url=conformance_suite_url + "/api/plan?length=50", verify=False).content)
+    try:
+        response = requests.get(url=conformance_suite_url + "/api/plan?length=50", verify=False, timeout=30)
+        response.raise_for_status()
+        plan_list = response.json()
+    except Exception as error:
+        print("Conformance Suite is unreachable at " + conformance_suite_url + ": " + str(error))
+        sys.exit(1)
+    # No plans means the tests did not run, not that they passed.
+    if not plan_list['data']:
+        print("No test plans found in the conformance suite, so the tests did not run")
+        sys.exit(1)
     print("======================\nExporting test results\n======================")
     i = 0
     for test_plan in plan_list['data']:
@@ -59,10 +67,6 @@ if __name__ == '__main__':
         failed_tests_list = get_failed_tests(test_plan)
         if len(failed_tests_list['fails']) > 0 or len(failed_tests_list['errors']) > 0:
             failed_plan_details[test_plan['planName']] = failed_tests_list
-            if len(failed_tests_list['fails']) > 0:
-                contains_fails = True
-            elif len(failed_tests_list['errors']) > 0:
-                contains_fails = True
 
     if failed_plan_details:
         print("Following tests have fails/warnings\n===========================")
@@ -76,10 +80,9 @@ if __name__ == '__main__':
             print(*failed_plan_details[test_plan]['fails'], sep="\n")
             print("\nTest Errors\n--------")
             print(*failed_plan_details[test_plan]['errors'], sep="\n")
-        if contains_fails:
-            sys.exit(1)
-        else:
-            sys.exit(0)
+        print("\n=============================================\nFailed Test Cases Found. Exiting with Failure"
+              "\n=============================================")
+        sys.exit(1)
     else:
-        print("\nAll test plans finished successfully")
+        print("\n======================\nAll Test Cases Passed!\n======================")
         sys.exit(0)

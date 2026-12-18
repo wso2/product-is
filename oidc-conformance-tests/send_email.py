@@ -53,8 +53,7 @@ To: """ + sys.argv[8] + """
 
 OIDC conformance  test run # """ + github_run_number + """ completed with status: """ + workflow_status + """
 Identity Server Version: """ + wso2_is_version + """
-Failed test cases: """ + str(failed_count) + """
-Test cases with errors: """ + str(errors_count) + """
+Failed test cases: """ + str(failed_count + errors_count) + """
 https://github.com/""" + github_repository_name + """/actions/runs/""" + github_run_id
 
 context = ssl.create_default_context()

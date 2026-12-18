@@ -158,7 +158,9 @@ jobs:
       run: |
         DOCKER_COMPOSE_FILE=./docker-compose-dev.yml
         cd conformance-suite
-        IP=$(/sbin/ip -o -4 addr list eth0 | awk '{print $4}' | cut -d/ -f1)
+        # Use the default route's source address: the network interface is not always named eth0.
+        IP=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+        [ -n "$IP" ] || { echo "Could not determine the host IP"; exit 1; }
         export IP
         echo "Host ip: " 
         printenv IP
@@ -166,33 +168,22 @@ jobs:
         python3 ../product-is/oidc-conformance-tests/start_conformance_suite.py $DOCKER_COMPOSE_FILE
         
     - name: Run Tests
+      id: run_tests
       run: bash ./product-is/oidc-conformance-tests/test_runner.sh
 
+    # Stop IS and export results whenever the tests were attempted, so the reports of plans that finished
+    # are kept even when Run Tests fails.
     - name: Stop IS
       id: stop_is
+      if: ${{ !cancelled() && steps.run_tests.outcome != 'skipped' }}
       run: |
         sh ./product-is/oidc-conformance-tests/${{ env.PRODUCT_IS_DIR }}/bin/wso2server.sh stop
 
     - name: Test Results
-      run: |
-        IS_SUCCESSFUL=false
-        if python3 ./product-is/oidc-conformance-tests/export_results.py https://localhost:8443
-        then
-          IS_SUCCESSFUL=true
-        fi
-        if $IS_SUCCESSFUL
-        then
-          echo "======================"
-          echo "All Test Cases Passed!"
-          echo "======================"
-          exit 0
-        else      
-          echo "============================================="
-          echo "Failed Test Cases Found. Exiting with Failure"
-          echo "============================================="
-          exit 1
-        fi
-      
+      if: ${{ !cancelled() && steps.run_tests.outcome != 'skipped' }}
+      # The script prints whether the tests passed, failed, or could not be read.
+      run: python3 ./product-is/oidc-conformance-tests/export_results.py https://localhost:8443
+
     - name: Archive test results
       uses: actions/upload-artifact@v4
       if: always()
@@ -262,7 +253,13 @@ jobs:
     # Successful runs need no attention, so only failures and cancellations are notified.
     - name: Send Chat message
       if: failure() || cancelled()
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
+        # Name the first failed step in the notification, so it shows where the run broke.
+        FAILED_STEP=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" \
+          --jq '[.jobs[] | select(.name == "${{ github.job }}") | .steps[] | select(.conclusion == "failure") | .name][0] // empty' || true)
+        export FAILED_STEP
         INPUT=${{github.event.inputs.send-chat}}
         if [[ -z "${INPUT}" ]]; then
           INPUT="yes"
