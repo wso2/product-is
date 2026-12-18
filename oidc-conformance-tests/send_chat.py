@@ -17,9 +17,11 @@ import export_results
 from httplib2 import Http
 import requests
 import json
+import os
 import warnings
 import sys
 
+# The workflow only sends this message for failed or cancelled runs.
 conformance_suite_url = sys.argv[1]
 github_run_number = str(sys.argv[2])
 workflow_status = sys.argv[3]
@@ -29,47 +31,46 @@ google_chat_webhook = sys.argv[6]
 wso2_is_version = sys.argv[7]
 workflow_name = sys.argv[8]
 
-failed_count = 0
-errors_count = 0
-
 warnings.filterwarnings("ignore")
 
-# Try to fetch plans; mark failure and include error if unreachable
 unreachable_error = None
+plan_list = {"data": []}
 try:
-    resp = requests.get(
-        url=conformance_suite_url + "/api/plan?length=50",
-        verify=False,
-        timeout=5
-    )
+    resp = requests.get(url=conformance_suite_url + "/api/plan?length=50", verify=False, timeout=5)
     resp.raise_for_status()
     plan_list = json.loads(resp.content)
 except Exception as e:
-    unreachable_error = f"Conformance Suite is unreachable at {conformance_suite_url}. Error: {type(e).__name__}"
-    plan_list = {"data": []}
-    workflow_status = "failure"
+    unreachable_error = f"Conformance Suite is unreachable ({type(e).__name__})"
 
-# loop through all test plans and count fails and errors
+# A plan whose results could not be read counts as a failure.
+failed_count = 0
 for test_plan in plan_list['data']:
     failed_tests_list = export_results.get_failed_tests(test_plan)
-    if len(failed_tests_list['fails']) > 0:
-        failed_count += len(failed_tests_list['fails'])
-    if len(failed_tests_list['errors']) > 0:
-        errors_count += len(failed_tests_list['errors'])
+    failed_count += len(failed_tests_list['fails']) + len(failed_tests_list['errors'])
 
-font_color = '#009944'
-if workflow_status == 'failure':
-    font_color = '#ff0000'
+# Without the suite there are no results, and a zero count would read as "nothing failed".
+if unreachable_error:
+    count_line = "\nTest results: not available"
+else:
+    count_line = f"\nFailed test cases: {failed_count}"
 
-message_headers = {'Content-Type': 'application/json; charset=UTF-8'}
-error_line = f"\nError: {unreachable_error}" if unreachable_error else ""
+# The workflow passes the first failed step. Name it, since an unreachable suite is usually only a consequence.
+failed_step = os.environ.get("FAILED_STEP")
+if failed_step:
+    error_line = f"\nError: \"{failed_step}\" step failed"
+elif workflow_status == "cancelled":
+    error_line = "\nError: The run was cancelled"
+elif unreachable_error:
+    error_line = f"\nError: {unreachable_error}"
+else:
+    error_line = ""
+
 message = {
     "cards": [
         {
             "header": {
                 "title": workflow_name,
                 "subtitle": "GitHub Action #" + github_run_number
-
             },
             "sections": [
                 {
@@ -81,18 +82,14 @@ message = {
                         },
                         {
                             "textParagraph": {
-                                "text": f"Status: <b><font color= {font_color}> {workflow_status}"
-                                        f"</font></b></br>\nFailed test cases: {str(failed_count)}" 
-                                        f"\nTest cases with errors: {str(errors_count)}"
-                                        f"{error_line}"
+                                "text": f"Status: <b><font color= #ff0000> {workflow_status}</font></b></br>"
+                                        f"{count_line}{error_line}"
                             }
                         },
                         {
                             "keyValue": {
                                 "topLabel": "Build Job:",
                                 "content": "GitHub Action",
-                                "contentMultiline": "false",
-                                "bottomLabel": "",
                                 "button": {
                                     "textButton": {
                                         "text": "VIEW",
@@ -113,17 +110,13 @@ message = {
     ]
 }
 
-http_obj = Http()
-
 try:
-    # send google chat notification
-    response = http_obj.request(
+    response, content = Http().request(
         uri=google_chat_webhook,
         method='POST',
-        headers=message_headers,
+        headers={'Content-Type': 'application/json; charset=UTF-8'},
         body=json.dumps(message),
     )
-    print(response)
-    response.raise_for_status()
+    print(response.status, content.decode(errors="replace"))
 except Exception as error:
     print(error)
