@@ -1,0 +1,217 @@
+{
+  "flowType": "REGISTRATION",
+  "steps": [
+    {
+      "id": "view_org_onboard",
+      "type": "VIEW",
+      "data": {
+        "components": [
+          {
+            "id": "typography_org_onboard",
+            "category": "DISPLAY",
+            "type": "TYPOGRAPHY",
+            "variant": "H3",
+            "config": {
+              "text": "Create Organization Account"
+            }
+          },
+          {
+            "id": "form_org_onboard",
+            "category": "BLOCK",
+            "type": "FORM",
+            "components": [
+              {
+                "id": "input_org_username",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Username",
+                  "required": true,
+                  "placeholder": "Enter your username",
+                  "identifier": "http://wso2.org/claims/username"
+                }
+              },
+              {
+                "id": "input_org_email",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "EMAIL",
+                "config": {
+                  "type": "email",
+                  "hint": "",
+                  "label": "Email",
+                  "required": true,
+                  "placeholder": "Enter your email",
+                  "identifier": "http://wso2.org/claims/emailaddress"
+                }
+              },
+              {
+                "id": "input_org_password",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "PASSWORD",
+                "config": {
+                  "identifier": "password",
+                  "type": "password",
+                  "hint": "",
+                  "label": "Password",
+                  "required": true,
+                  "placeholder": "Enter your password"
+                }
+              },
+              {
+                "id": "input_org_firstname",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "First Name",
+                  "required": false,
+                  "placeholder": "Enter your first name",
+                  "identifier": "http://wso2.org/claims/givenname"
+                }
+              },
+              {
+                "id": "input_org_lastname",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Last Name",
+                  "required": false,
+                  "placeholder": "Enter your last name",
+                  "identifier": "http://wso2.org/claims/lastname"
+                }
+              },
+              {
+                "id": "input_org_name",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "Enter your organization name",
+                  "label": "Organization Name",
+                  "required": true,
+                  "placeholder": "e.g. Acme Corporation",
+                  "identifier": "organizationName",
+                  "identifierType": "ORGANIZATION"
+                }
+              },
+              {
+                "id": "input_org_handle",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "ORG_HANDLE",
+                "config": {
+                  "label": "Organization Handle",
+                  "identifier": "organizationHandle",
+                  "linkedTo": "organizationName",
+                  "identifierType": "ORGANIZATION"
+                }
+              },
+              {
+                "id": "input_org_description",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "Enter a description for your organization",
+                  "label": "Organization Description",
+                  "required": false,
+                  "placeholder": "Enter a description",
+                  "identifier": "organizationDescription",
+                  "identifierType": "ORGANIZATION"
+                }
+              },
+              {
+                "id": "input_org_industry",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Industry",
+                  "required": false,
+                  "placeholder": "Enter your industry",
+                  "identifier": "industry",
+                  "identifierType": "ORGANIZATION"
+                }
+              },
+              {
+                "id": "input_org_region",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TEXT",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Region",
+                  "required": false,
+                  "placeholder": "Enter your region",
+                  "identifier": "region",
+                  "identifierType": "ORGANIZATION"
+                }
+              },
+              {
+                "id": "button_org_submit",
+                "category": "ACTION",
+                "type": "BUTTON",
+                "variant": "PRIMARY",
+                "action": {
+                  "type": "EXECUTOR",
+                  "executor": {
+                    "name": "PasswordProvisioningExecutor"
+                  },
+                  "next": "END"
+                },
+                "config": {
+                  "type": "submit",
+                  "text": "Create Organization"
+                }
+              }
+            ],
+            "config": {}
+          }
+        ]
+      },
+      "size": {
+        "height": 626.0,
+        "width": 350.0
+      },
+      "position": {
+        "x": 300.0,
+        "y": 200.0
+      }
+    },
+    {
+      "id": "END",
+      "type": "END",
+      "data": {
+        "action": {
+          "type": "EXECUTOR",
+          "executor": {
+            "name": "ProvisioningDispatchExecutor"
+          }
+        }
+      },
+      "size": {
+        "height": 277.0,
+        "width": 350.0
+      },
+      "position": {
+        "x": 1200.0,
+        "y": 408.0
+      }
+    }
+  ]
+}
