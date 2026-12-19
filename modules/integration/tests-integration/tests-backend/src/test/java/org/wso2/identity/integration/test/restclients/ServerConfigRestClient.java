@@ -40,6 +40,7 @@ import java.io.IOException;
 public class ServerConfigRestClient extends RestBaseClient {
 
     private static final String CONFIGS_PATH = "/configs";
+    private static final String COMPATIBILITY_SETTINGS_PATH = "/compatibility-settings";
 
     private final String configsEndpoint;
     private final String username;
@@ -79,6 +80,21 @@ public class ServerConfigRestClient extends RestBaseClient {
         try (CloseableHttpResponse response = getResponseOfHttpPatch(configsEndpoint, patchRequest, getHeaders())) {
             Assert.assertEquals(response.getStatusLine().getStatusCode(), HttpServletResponse.SC_OK,
                     "Failed to patch the server configurations.");
+        }
+    }
+
+    /**
+     * Patch the compatibility settings of the tenant.
+     *
+     * @param patchRequest JSON object of the compatibility settings to update.
+     * @throws IOException If an error occurred while patching the compatibility settings.
+     */
+    public void patchCompatibilitySettings(String patchRequest) throws IOException {
+
+        try (CloseableHttpResponse response = getResponseOfHttpPatch(configsEndpoint + COMPATIBILITY_SETTINGS_PATH,
+                patchRequest, getHeaders())) {
+            Assert.assertEquals(response.getStatusLine().getStatusCode(), HttpServletResponse.SC_OK,
+                    "Failed to patch the compatibility settings.");
         }
     }
 
