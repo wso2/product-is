@@ -18,6 +18,7 @@
 
   "authentication.consent.data_source": "jdbc/WSO2IdentityDB",
 
+  "server.disable_addressing": true,
   "server.hide_menu_items": [
     "claim_mgt_menu",
     "remote_fetch_providers_menu",
