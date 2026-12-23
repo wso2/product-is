@@ -157,7 +157,11 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
 
         disableFlow(PROFILE_UPDATE, flowManagementClient);
         updateVerificationOnUpdate(false);
-        notificationSenderRestClient.deleteSMSProvider();
+        try {
+            notificationSenderRestClient.deleteSMSProvider();
+        } catch (Throwable ignored) {
+            // Sender not present.
+        }
         mockSMSProvider.stop();
         oAuth2RestClient.deleteApplication(appId);
         scim2RestClient.deleteUser(userId);
@@ -211,6 +215,7 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
     @Test(dependsOnMethods = "executeFlowWithEmailOTP")
     public void executeFlowWithSMSOTP() throws Exception {
 
+        Assert.assertEquals(mockSMSProvider.getRecipient(), UPDATED_USER_MOBILE);
         String smsOTP = mockSMSProvider.getOTP();
         Assert.assertNotNull(smsOTP);
         Object responseObj = flowExecutionClient.executeFlow(getOTPVerificationRequest(SMS_OTP_ACTION_ID, smsOTP));
