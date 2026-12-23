@@ -214,7 +214,7 @@ public class ProfileUpdateFlowExecutionTest extends FlowExecutionTestBase {
         Assert.assertTrue(user.get("emails").toString().contains(USER_EMAIL));
     }
 
-    @Test
+    @Test(dependsOnMethods = "verifyUpdatedProfile")
     public void initiateFlowWithInvalidIdToken() throws Exception {
 
         String idToken = getIdToken(httpClient, clientId, clientSecret, USER, USER_PASSWORD);
@@ -227,7 +227,7 @@ public class ProfileUpdateFlowExecutionTest extends FlowExecutionTestBase {
         Assert.assertEquals(error.getCode(), "FE-60006");
     }
 
-    @Test
+    @Test(dependsOnMethods = "verifyUpdatedProfile")
     public void initiateFlowWithIdTokenWithoutUserVerificationAudience() throws Exception {
 
         Object responseObj = flowExecutionClient.executeFlow(getUserVerificationRequest(appId,
