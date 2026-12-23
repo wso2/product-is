@@ -72,6 +72,8 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
     private static final String USER_EMAIL = "profile.update.otp@example.com";
     private static final String UPDATED_USER_EMAIL = "profile.update.otp.updated@example.com";
     private static final String UPDATED_USER_MOBILE = "+94771234567";
+    private static final String SECOND_UPDATED_USER_EMAIL = "profile.update.otp.second@example.com";
+    private static final String SECOND_UPDATED_USER_MOBILE = "+94777654321";
     private static final String APP_NAME = "ProfileUpdateOTPFlowTestApp";
     private static final String OTP = "otp";
     private static final String WSO2_SCIM_SCHEMA = "urn:scim:wso2:schema";
@@ -177,6 +179,53 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
     @Test
     public void initiateFlowWithUserVerification() throws Exception {
 
+        initiateFlow();
+    }
+
+    @Test(dependsOnMethods = "initiateFlowWithUserVerification")
+    public void executeFlowWithEmailOTP() throws Exception {
+
+        executeEmailOTPStep(UPDATED_USER_EMAIL, UPDATED_USER_MOBILE);
+    }
+
+    @Test(dependsOnMethods = "executeFlowWithEmailOTP")
+    public void executeFlowWithSMSOTP() throws Exception {
+
+        executeSMSOTPStep(UPDATED_USER_MOBILE);
+    }
+
+    @Test(dependsOnMethods = "executeFlowWithSMSOTP")
+    public void verifyUpdatedProfile() throws Exception {
+
+        assertVerifiedProfile(UPDATED_USER_EMAIL, UPDATED_USER_MOBILE);
+    }
+
+    @Test(dependsOnMethods = "verifyUpdatedProfile")
+    public void initiateFlowAgainWithUserVerification() throws Exception {
+
+        initiateFlow();
+    }
+
+    @Test(dependsOnMethods = "initiateFlowAgainWithUserVerification")
+    public void executeFlowAgainWithEmailOTP() throws Exception {
+
+        executeEmailOTPStep(SECOND_UPDATED_USER_EMAIL, SECOND_UPDATED_USER_MOBILE);
+    }
+
+    @Test(dependsOnMethods = "executeFlowAgainWithEmailOTP")
+    public void executeFlowAgainWithSMSOTP() throws Exception {
+
+        executeSMSOTPStep(SECOND_UPDATED_USER_MOBILE);
+    }
+
+    @Test(dependsOnMethods = "executeFlowAgainWithSMSOTP")
+    public void verifyProfileUpdatedAgain() throws Exception {
+
+        assertVerifiedProfile(SECOND_UPDATED_USER_EMAIL, SECOND_UPDATED_USER_MOBILE);
+    }
+
+    private void initiateFlow() throws Exception {
+
         Object responseObj = flowExecutionClient.executeFlow(getUserVerificationRequest(appId,
                 getIdToken(httpClient, clientId, clientSecret, USER, USER_PASSWORD)));
         Assert.assertTrue(responseObj instanceof FlowExecutionResponse);
@@ -193,11 +242,10 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
         Assert.assertEquals(response.getType().toString(), TYPE_VIEW);
     }
 
-    @Test(dependsOnMethods = "initiateFlowWithUserVerification")
-    public void executeFlowWithEmailOTP() throws Exception {
+    private void executeEmailOTPStep(String email, String mobile) throws Exception {
 
         Utils.getMailServer().purgeEmailFromAllMailboxes();
-        Object responseObj = flowExecutionClient.executeFlow(getEmailMobileUpdateRequest());
+        Object responseObj = flowExecutionClient.executeFlow(getEmailMobileUpdateRequest(email, mobile));
         Assert.assertTrue(responseObj instanceof FlowExecutionResponse);
         FlowExecutionResponse response = (FlowExecutionResponse) responseObj;
         Assert.assertEquals(response.getFlowStatus(), STATUS_INCOMPLETE);
@@ -212,10 +260,9 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
         Assert.assertEquals(response.getType().toString(), TYPE_VIEW);
     }
 
-    @Test(dependsOnMethods = "executeFlowWithEmailOTP")
-    public void executeFlowWithSMSOTP() throws Exception {
+    private void executeSMSOTPStep(String mobile) throws Exception {
 
-        Assert.assertEquals(mockSMSProvider.getRecipient(), UPDATED_USER_MOBILE);
+        Assert.assertEquals(mockSMSProvider.getRecipient(), mobile);
         String smsOTP = mockSMSProvider.getOTP();
         Assert.assertNotNull(smsOTP);
         Object responseObj = flowExecutionClient.executeFlow(getOTPVerificationRequest(SMS_OTP_ACTION_ID, smsOTP));
@@ -224,13 +271,12 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
         Assert.assertEquals(response.getFlowStatus(), STATUS_COMPLETE);
     }
 
-    @Test(dependsOnMethods = "executeFlowWithSMSOTP")
-    public void verifyUpdatedProfile() throws Exception {
+    private void assertVerifiedProfile(String email, String mobile) throws Exception {
 
         JSONObject user = scim2RestClient.getUser(userId, null);
         Assert.assertNotNull(user.get("emails"));
-        Assert.assertTrue(user.get("emails").toString().contains(UPDATED_USER_EMAIL));
-        Assert.assertEquals(getMobileNumber(user), UPDATED_USER_MOBILE);
+        Assert.assertTrue(user.get("emails").toString().contains(email));
+        Assert.assertEquals(getMobileNumber(user), mobile);
 
         JSONObject wso2Schema = (JSONObject) user.get(WSO2_SCIM_SCHEMA);
         Assert.assertNotNull(wso2Schema);
@@ -238,15 +284,15 @@ public class ProfileUpdateFlowOTPVerificationTest extends FlowExecutionTestBase 
         Assert.assertTrue(Boolean.parseBoolean(String.valueOf(wso2Schema.get("phoneVerified"))));
     }
 
-    private FlowExecutionRequest getEmailMobileUpdateRequest() {
+    private FlowExecutionRequest getEmailMobileUpdateRequest(String email, String mobile) {
 
         FlowExecutionRequest flowExecutionRequest = new FlowExecutionRequest();
         flowExecutionRequest.setFlowId(flowId);
         flowExecutionRequest.setFlowType(PROFILE_UPDATE);
         flowExecutionRequest.setActionId(EMAIL_MOBILE_ACTION_ID);
         Map<String, String> inputs = new HashMap<>();
-        inputs.put("http://wso2.org/claims/emailaddress", UPDATED_USER_EMAIL);
-        inputs.put("http://wso2.org/claims/mobile", UPDATED_USER_MOBILE);
+        inputs.put("http://wso2.org/claims/emailaddress", email);
+        inputs.put("http://wso2.org/claims/mobile", mobile);
         flowExecutionRequest.setInputs(inputs);
         return flowExecutionRequest;
     }
