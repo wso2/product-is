@@ -20,6 +20,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
       - name: Install GitHub CLI
         run: |
           sudo apt-get update 
@@ -102,7 +107,7 @@ jobs:
 
       # Then checkout the repositories in separate directories
       - name: Checkout source repository (product-is)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository }}
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
@@ -111,13 +116,18 @@ jobs:
           persist-credentials: false
 
       - name: Checkout target repository (docs-is)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: wso2/docs-is
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
           path: docs-is
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
 
       # Set working directory paths explicitly
       - name: Set repository paths
@@ -177,6 +187,22 @@ jobs:
           echo "$SYSTEM_PROMPT" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
 
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+
+      - name: Install documentation dependencies
+        run: |
+          cd "$DOCS_IS_PATH/en"
+          if [ -f requirements.txt ]; then
+            pip3 install -r requirements.txt
+            echo "✓ Installed dependencies from requirements.txt"
+          else
+            pip3 install mkdocs mkdocs-material
+            echo "✓ Installed mkdocs and mkdocs-material"
+          fi
+
       - name: Run Claude
         id: run_claude
         uses: anthropics/claude-code-action@v1
@@ -191,7 +217,7 @@ jobs:
           prompt: ${{ env.SYSTEM_PROMPT }}
           trigger_phrase: "@wso2-engineering-bot"
           claude_args: |
-            --allowedTools "Bash(git:*),Bash(mkdocs:*),Bash(python3:*),Bash(pip3:*),mcp__github__create_pull_request,mcp__github__get_issue,mcp__github__search_pull_requests,mcp__github__list_branches,Edit,Read,Write,mcp__github__update_issue,mcp__github__create_branch,mcp__github__add_issue_comment,mcp__github__get_file_contents"
+            --allowedTools "Bash(git fetch *),Bash(git checkout *),Bash(git branch *),Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit *),Bash(git push *),Bash(git log *),Bash(ls *),Bash(mkdir *),Bash(cp *),Bash(mv *),Bash(mkdocs *),WebFetch,mcp__github__create_pull_request,mcp__github__get_issue,mcp__github__search_pull_requests,mcp__github__list_branches,Edit,Read,Write,mcp__github__update_issue,mcp__github__create_branch,mcp__github__add_issue_comment,mcp__github__get_file_contents"
             --model claude-sonnet-4-5-20250929
 
       - name: Get next queued issue

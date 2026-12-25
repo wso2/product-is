@@ -8,21 +8,18 @@ jobs:
   auto-label:
     runs-on: ubuntu-latest
     name: Auto-label issues for Claude processing
-    steps:        
+    steps:
       - name: Install GitHub & Claude CLI
         run: |
           sudo apt-get update
           sudo apt-get install -y gh
           npm install -g @anthropic-ai/claude-code
-    
-      - name: Classify issue via Claude API
+
+      - name: Check issue eligibility
+        id: validate
         env:
-            ANTHROPIC_API_KEY: ${{ secrets.DOC_FIXING_AGENT_ANTHROPIC_API_KEY }}
             GITHUB_TOKEN: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
             ISSUE_NUMBER: ${{ github.event.issue.number }}
-            ISSUE_TITLE: ${{ github.event.issue.title }}
-            ISSUE_BODY: ${{ github.event.issue.body }}
-            ISSUE_AUTHOR_ASSOCIATION: ${{ github.event.issue.author_association }}
         run: |
             echo "Fetching issue labels and assignees..."
 
@@ -39,34 +36,50 @@ jobs:
             # Check if 'Type/Docs' label exists
             if ! echo "$LABELS" | grep -q -i "^Type/Docs$"; then
               echo "Issue does not have Type/Docs label. Skipping Claude classification."
+              echo "should_process=false" >> $GITHUB_OUTPUT
               exit 0
             fi
 
             if echo "$LABELS" | grep -q -i "migration"; then
               echo "Issue contains a migration-related label. Skipping Claude classification."
+              echo "should_process=false" >> $GITHUB_OUTPUT
               exit 0
             fi
 
             # Check if Hacktoberfest label exists
             if echo "$LABELS" | grep -q -i "^Hacktoberfest$"; then
               echo "Issue is part of Hacktoberfest. Skipping AI-Agent/Queued label."
+              echo "should_process=false" >> $GITHUB_OUTPUT
               exit 0
             fi
 
             # Check if issue has any assignees
             if [[ "$ASSIGNEES_COUNT" -gt 0 ]]; then
               echo "Issue has assignee(s). Skipping AI-Agent/Queued label."
+              echo "should_process=false" >> $GITHUB_OUTPUT
               exit 0
             fi
 
-            echo "Issue passed all checks. Sending issue to Claude for classification..."
+            echo "Issue passed all checks."
+            echo "should_process=true" >> $GITHUB_OUTPUT
+
+      - name: Classify issue via Claude API
+        id: classify_issue
+        if: steps.validate.outputs.should_process == 'true'
+        env:
+            ANTHROPIC_API_KEY: ${{ secrets.DOC_FIXING_AGENT_ANTHROPIC_API_KEY }}
+            ISSUE_NUMBER: ${{ github.event.issue.number }}
+            ISSUE_TITLE: ${{ github.event.issue.title }}
+            ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+            echo "Sending issue to Claude for classification..."
 
             # Build JSON payload safely with jq to escape newlines/quotes
             PROMPT="You are a GitHub issue classifier for documentation fixes. IMPORTANT: You can fix these specific types of issues:
 
             1. broken-links - Links that are broken, dead, or pointing to wrong locations
             2. spelling-mistakes - Spelling errors in documentation text
-            3. grammatical-errors - Grammar mistakes in documentation text  
+            3. grammatical-errors - Grammar mistakes in documentation text
             4. formatting-issues - Documentation formatting problems like indentation errors, markdown formatting issues
             5. suggestions - Documentation suggestions and improvements that include specific references or can be verified against project documentation for accuracy and validity
 
@@ -119,18 +132,32 @@ jobs:
                 API_ERROR=$(echo "$RESPONSE" | jq -r '.error.message // empty')
                 if [ -n "$API_ERROR" ]; then
                   echo "::error::Claude API error: $API_ERROR"
+                  echo "is_valid=false" >> $GITHUB_OUTPUT
                   exit 0
                 fi
 
-                CATEGORY=$(echo "$RESPONSE" | jq -r '.content[0].text' | tr -d '\n' | tr '[:upper:]' '[:lower:]')
+                CATEGORY=$(echo "$RESPONSE" | jq -r '.content[0].text' | tr -d '\n' | tr '[:upper:]' '[:lower:]' | xargs)
                 echo "Claude classified the issue as: $CATEGORY"
 
-                # Add claude:queue label if a valid category is returned
-                if [[ "$CATEGORY" != "" && "$CATEGORY" != "null" && "$CATEGORY" != "none" ]]; then
-                echo "Adding claude:queue label"
-                gh issue edit $ISSUE_NUMBER --add-label "AI-Agent/Queued" --repo "$GITHUB_REPOSITORY"
-                # Add wso2-engineering-bot as assignee
-                gh issue edit $ISSUE_NUMBER --add-assignee "wso2-engineering-bot" --repo "$GITHUB_REPOSITORY"
-                else
-                echo "No valid category returned. Not adding label."
-                fi
+                # Validate the returned category against the allowed list
+                VALID_CATEGORIES=("broken-links" "spelling-mistakes" "grammatical-errors" "formatting-issues" "suggestions")
+                IS_VALID=false
+                for valid in "${VALID_CATEGORIES[@]}"; do
+                  if [[ "$CATEGORY" == "$valid" ]]; then
+                    IS_VALID=true
+                    break
+                  fi
+                done
+
+                echo "is_valid=$IS_VALID" >> $GITHUB_OUTPUT
+
+      - name: Labeling task
+        if: steps.classify_issue.outputs.is_valid == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
+        run: |
+          ISSUE_NUMBER="${{ github.event.issue.number }}"
+          echo "Adding AI-Agent/Queued label..."
+          gh issue edit $ISSUE_NUMBER --add-label "AI-Agent/Queued" --repo "$GITHUB_REPOSITORY"
+          # Add wso2-engineering-bot as assignee
+          gh issue edit $ISSUE_NUMBER --add-assignee "wso2-engineering-bot" --repo "$GITHUB_REPOSITORY"
