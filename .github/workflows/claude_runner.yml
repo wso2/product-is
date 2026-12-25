@@ -107,7 +107,7 @@ jobs:
 
       # Then checkout the repositories in separate directories
       - name: Checkout source repository (product-is)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository }}
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
@@ -116,7 +116,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout target repository (docs-is)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: wso2/docs-is
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
