@@ -122,11 +122,21 @@ jobs:
                   exit 0
                 fi
 
-                CATEGORY=$(echo "$RESPONSE" | jq -r '.content[0].text' | tr -d '\n' | tr '[:upper:]' '[:lower:]')
+                CATEGORY=$(echo "$RESPONSE" | jq -r '.content[0].text' | tr -d '\n' | tr '[:upper:]' '[:lower:]' | xargs)
                 echo "Claude classified the issue as: $CATEGORY"
 
-                # Add claude:queue label if a valid category is returned
-                if [[ "$CATEGORY" != "" && "$CATEGORY" != "null" && "$CATEGORY" != "none" ]]; then
+                # Validate the returned category against the allowed list
+                VALID_CATEGORIES=("broken-links" "spelling-mistakes" "grammatical-errors" "formatting-issues" "suggestions")
+                IS_VALID=false
+                for valid in "${VALID_CATEGORIES[@]}"; do
+                  if [[ "$CATEGORY" == "$valid" ]]; then
+                    IS_VALID=true
+                    break
+                  fi
+                done
+
+                # Add claude:queue label only if a valid category is returned
+                if [[ "$IS_VALID" == "true" ]]; then
                 echo "Adding claude:queue label"
                 gh issue edit $ISSUE_NUMBER --add-label "AI-Agent/Queued" --repo "$GITHUB_REPOSITORY"
                 # Add wso2-engineering-bot as assignee

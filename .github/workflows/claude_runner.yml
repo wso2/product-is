@@ -20,6 +20,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
       - name: Install GitHub CLI
         run: |
           sudo apt-get update 
@@ -119,6 +124,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
       # Set working directory paths explicitly
       - name: Set repository paths
         run: |
@@ -176,6 +186,22 @@ jobs:
           echo "SYSTEM_PROMPT<<EOF" >> $GITHUB_ENV
           echo "$SYSTEM_PROMPT" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
+
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+
+      - name: Install documentation dependencies
+        run: |
+          cd "$DOCS_IS_PATH/en"
+          if [ -f requirements.txt ]; then
+            pip3 install -r requirements.txt
+            echo "✓ Installed dependencies from requirements.txt"
+          else
+            pip3 install mkdocs mkdocs-material
+            echo "✓ Installed mkdocs and mkdocs-material"
+          fi
 
       - name: Run Claude
         id: run_claude
