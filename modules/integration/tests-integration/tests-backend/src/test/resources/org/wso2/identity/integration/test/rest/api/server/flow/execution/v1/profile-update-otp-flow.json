@@ -1,0 +1,270 @@
+{
+  "flowType": "PROFILE_UPDATE",
+  "steps": [
+    {
+      "id": "execution_k3vd",
+      "type": "EXECUTION",
+      "data": {
+        "action": {
+          "type": "EXECUTOR",
+          "executor": {
+            "name": "UserVerificationExecutor"
+          },
+          "next": "execution_p8wq"
+        }
+      },
+      "size": {
+        "height": 99.0,
+        "width": 217.0
+      },
+      "position": {
+        "x": 0.0,
+        "y": 421.0
+      }
+    },
+    {
+      "id": "execution_p8wq",
+      "type": "EXECUTION",
+      "data": {
+        "action": {
+          "type": "EXECUTOR",
+          "executor": {
+            "name": "FlowHandoffExecutor"
+          },
+          "next": "view_d5uf"
+        }
+      },
+      "size": {
+        "height": 154.0,
+        "width": 295.0
+      },
+      "position": {
+        "x": 320.0,
+        "y": 394.0
+      }
+    },
+    {
+      "id": "view_d5uf",
+      "type": "VIEW",
+      "data": {
+        "components": [
+          {
+            "id": "typography_h2lp",
+            "category": "DISPLAY",
+            "type": "TYPOGRAPHY",
+            "variant": "H3",
+            "config": {
+              "text": "Update Profile"
+            }
+          },
+          {
+            "id": "form_b8ny",
+            "category": "BLOCK",
+            "type": "FORM",
+            "components": [
+              {
+                "id": "input_q2mx",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "EMAIL",
+                "config": {
+                  "type": "email",
+                  "hint": "",
+                  "label": "Email",
+                  "required": false,
+                  "placeholder": "Enter your email address",
+                  "identifier": "http://wso2.org/claims/emailaddress"
+                }
+              },
+              {
+                "id": "input_w7ns",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "TELEPHONE",
+                "config": {
+                  "type": "tel",
+                  "hint": "",
+                  "label": "Mobile",
+                  "required": false,
+                  "placeholder": "Enter your mobile number",
+                  "identifier": "http://wso2.org/claims/mobile"
+                }
+              },
+              {
+                "id": "button_c4hy",
+                "category": "ACTION",
+                "type": "BUTTON",
+                "variant": "PRIMARY",
+                "action": {
+                  "type": "NEXT",
+                  "next": "view_f6gt"
+                },
+                "config": {
+                  "type": "submit",
+                  "text": "Continue"
+                }
+              }
+            ],
+            "config": {}
+          }
+        ]
+      },
+      "size": {
+        "height": 291.0,
+        "width": 350.0
+      },
+      "position": {
+        "x": 715.0,
+        "y": 200.0
+      }
+    },
+    {
+      "id": "view_f6gt",
+      "type": "VIEW",
+      "data": {
+        "components": [
+          {
+            "id": "typography_j8vb",
+            "category": "DISPLAY",
+            "type": "TYPOGRAPHY",
+            "variant": "H3",
+            "config": {
+              "text": "Verify Email OTP"
+            }
+          },
+          {
+            "id": "form_l3pd",
+            "category": "BLOCK",
+            "type": "FORM",
+            "components": [
+              {
+                "id": "input_n5ke",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "OTP",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Enter the OTP code",
+                  "required": false,
+                  "placeholder": "",
+                  "identifier": "otp"
+                }
+              },
+              {
+                "id": "button_r9zu",
+                "category": "ACTION",
+                "type": "BUTTON",
+                "variant": "PRIMARY",
+                "action": {
+                  "type": "EXECUTOR",
+                  "executor": {
+                    "name": "EmailOTPExecutor"
+                  },
+                  "next": "view_t1wa"
+                },
+                "config": {
+                  "type": "submit",
+                  "text": "Verify"
+                }
+              }
+            ],
+            "config": {}
+          }
+        ]
+      },
+      "size": {
+        "height": 343.0,
+        "width": 350.0
+      },
+      "position": {
+        "x": 1165.0,
+        "y": 200.0
+      }
+    },
+    {
+      "id": "view_t1wa",
+      "type": "VIEW",
+      "data": {
+        "components": [
+          {
+            "id": "typography_y6cs",
+            "category": "DISPLAY",
+            "type": "TYPOGRAPHY",
+            "variant": "H3",
+            "config": {
+              "text": "Verify SMS OTP"
+            }
+          },
+          {
+            "id": "form_a2xq",
+            "category": "BLOCK",
+            "type": "FORM",
+            "components": [
+              {
+                "id": "input_g4hm",
+                "category": "FIELD",
+                "type": "INPUT",
+                "variant": "OTP",
+                "config": {
+                  "type": "text",
+                  "hint": "",
+                  "label": "Enter the OTP code",
+                  "required": false,
+                  "placeholder": "",
+                  "identifier": "otp"
+                }
+              },
+              {
+                "id": "button_e8pv",
+                "category": "ACTION",
+                "type": "BUTTON",
+                "variant": "PRIMARY",
+                "action": {
+                  "type": "EXECUTOR",
+                  "executor": {
+                    "name": "SMSOTPExecutor"
+                  },
+                  "next": "END"
+                },
+                "config": {
+                  "type": "submit",
+                  "text": "Verify"
+                }
+              }
+            ],
+            "config": {}
+          }
+        ]
+      },
+      "size": {
+        "height": 343.0,
+        "width": 350.0
+      },
+      "position": {
+        "x": 1615.0,
+        "y": 200.0
+      }
+    },
+    {
+      "id": "END",
+      "type": "END",
+      "data": {
+        "action": {
+          "type": "EXECUTOR",
+          "executor": {
+            "name": "UserProvisioningExecutor"
+          }
+        }
+      },
+      "size": {
+        "height": 56.0,
+        "width": 56.0
+      },
+      "position": {
+        "x": 2065.0,
+        "y": 330.0
+      }
+    }
+  ]
+}
