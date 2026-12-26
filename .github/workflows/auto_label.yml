@@ -110,8 +110,9 @@ jobs:
                 --arg title "$ISSUE_TITLE" \
                 --arg body "$ISSUE_BODY" \
                 '{
-                model: "claude-sonnet-4-5-20250929",
-                max_tokens: 50,
+                model: "claude-haiku-5-5",
+                max_tokens: 1024,
+                output_config: { effort: "low" },
                 system: $system,
                 messages: [{
                   role: "user",
@@ -136,7 +137,7 @@ jobs:
                   exit 0
                 fi
 
-                CATEGORY=$(echo "$RESPONSE" | jq -r '.content[0].text' | tr -d '\n' | tr '[:upper:]' '[:lower:]' | xargs)
+                CATEGORY=$(echo "$RESPONSE" | jq -r '[.content[] | select(.type == "text") | .text] | join("")' | tr -d '\n' | tr '[:upper:]' '[:lower:]' | xargs)
                 echo "Claude classified the issue as: $CATEGORY"
 
                 # Validate the returned category against the allowed list
