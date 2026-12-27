@@ -16,12 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
 
@@ -97,7 +97,13 @@ jobs:
 
   run_claude:
     runs-on: ubuntu-latest
-    if: contains(github.event.comment.body, '@wso2-engineering-bot')
+    # Only the bot's own scheduled trigger comment, or a maintainer with write access,
+    # may start the agent. External users drive the agent by opening issues (which flow
+    # through auto-label -> schedule -> bot comment), not by commenting directly.
+    if: >-
+      contains(github.event.comment.body, '@wso2-engineering-bot') &&
+      (github.event.comment.user.login == 'wso2-engineering-bot' ||
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
     steps:
       - name: Set environment variables
         id: set_env_vars
@@ -107,7 +113,7 @@ jobs:
 
       # Then checkout the repositories in separate directories
       - name: Checkout source repository (product-is)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ github.repository }}
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
@@ -116,7 +122,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout target repository (docs-is)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: wso2/docs-is
           token: ${{ secrets.DOC_FIXING_AGENT_GITHUB_TOKEN }}
@@ -125,7 +131,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
 
@@ -182,30 +188,32 @@ jobs:
           pwd
           SYSTEM_PROMPT=$(envsubst '$ISSUE_NUMBER $LATEST_VERSION $GIT_USER_NAME $GIT_USER_EMAIL $PRODUCT_IS_PATH $DOCS_IS_PATH' < .github/claude/system_prompt.txt)
 
-          # Save to GitHub env
-          echo "SYSTEM_PROMPT<<EOF" >> $GITHUB_ENV
-          echo "$SYSTEM_PROMPT" >> $GITHUB_ENV
-          echo "EOF" >> $GITHUB_ENV
+          # Save to GitHub env using a random delimiter so prompt content cannot
+          # prematurely terminate the heredoc and inject extra env vars.
+          DELIM="SYSTEM_PROMPT_EOF_$(openssl rand -hex 16)"
+          {
+            echo "SYSTEM_PROMPT<<$DELIM"
+            echo "$SYSTEM_PROMPT"
+            echo "$DELIM"
+          } >> "$GITHUB_ENV"
 
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.8'
-
-      - name: Install documentation dependencies
+      - name: Harden runner before agent run
         run: |
-          cd "$DOCS_IS_PATH/en"
-          if [ -f requirements.txt ]; then
-            pip3 install -r requirements.txt
-            echo "✓ Installed dependencies from requirements.txt"
-          else
-            pip3 install mkdocs mkdocs-material
-            echo "✓ Installed mkdocs and mkdocs-material"
-          fi
+          # Block the cloud metadata / link-local endpoints so a fetched URL or a
+          # doc build cannot reach instance credentials (SSRF defense). Best-effort.
+          sudo iptables -I OUTPUT -d 169.254.169.254/32 -j DROP || true
+          sudo iptables -I OUTPUT -d 169.254.170.2/32 -j DROP || true
+          echo "Blocked cloud metadata endpoints"
+
+          # product-is is read-only input for issue analysis; the agent only writes
+          # to docs-is. Remove write permission on the working tree so the agent
+          # cannot modify product-is (.git left writable so git read ops still work).
+          find "$PRODUCT_IS_PATH" -path "$PRODUCT_IS_PATH/.git" -prune -o -type f -exec chmod a-w {} + 2>/dev/null || true
+          echo "Set product-is working tree read-only"
 
       - name: Run Claude
         id: run_claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         env:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           LATEST_VERSION: ${{ vars.DOC_FIXING_AGENT_LATEST_VERSION }}
@@ -217,7 +225,7 @@ jobs:
           prompt: ${{ env.SYSTEM_PROMPT }}
           trigger_phrase: "@wso2-engineering-bot"
           claude_args: |
-            --allowedTools "Bash(git fetch *),Bash(git checkout *),Bash(git branch *),Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit *),Bash(git push *),Bash(git log *),Bash(ls *),Bash(mkdir *),Bash(cp *),Bash(mv *),Bash(mkdocs *),WebFetch,mcp__github__create_pull_request,mcp__github__get_issue,mcp__github__search_pull_requests,mcp__github__list_branches,Edit,Read,Write,mcp__github__update_issue,mcp__github__create_branch,mcp__github__add_issue_comment,mcp__github__get_file_contents"
+            --allowedTools "Bash(git fetch *),Bash(git checkout *),Bash(git branch *),Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit -m *),Bash(git push -u origin fixing-product-is-issue-*),Bash(git log *),Bash(ls *),Bash(mkdir *),Bash(cp *),Bash(mv *),WebFetch,mcp__github__create_pull_request,mcp__github__get_issue,mcp__github__search_pull_requests,mcp__github__list_branches,Edit,Read,Write,mcp__github__update_issue,mcp__github__create_branch,mcp__github__add_issue_comment,mcp__github__get_file_contents"
             --model claude-sonnet-4-5-20250929
 
       - name: Get next queued issue

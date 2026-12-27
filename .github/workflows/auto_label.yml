@@ -9,11 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     name: Auto-label issues for Claude processing
     steps:
-      - name: Install GitHub & Claude CLI
+      - name: Install GitHub CLI
         run: |
           sudo apt-get update
           sudo apt-get install -y gh
-          npm install -g @anthropic-ai/claude-code
 
       - name: Check issue eligibility
         id: validate
@@ -36,6 +35,15 @@ jobs:
             # Check if 'Type/Docs' label exists
             if ! echo "$LABELS" | grep -q -i "^Type/Docs$"; then
               echo "Issue does not have Type/Docs label. Skipping Claude classification."
+              echo "should_process=false" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+
+            # Skip if the issue is already in the agent pipeline. Re-classifying an
+            # already-queued/in-progress/fixed issue on every edit wastes paid API
+            # calls and can re-queue it; the agent picks it up from the first label.
+            if echo "$LABELS" | grep -qE '^AI-Agent/(Queued|In-Progress|Fixed)$'; then
+              echo "Issue already has an AI-Agent label. Skipping."
               echo "should_process=false" >> $GITHUB_OUTPUT
               exit 0
             fi
@@ -126,7 +134,7 @@ jobs:
                 -H "anthropic-version: 2023-06-01" \
                 -d "$DATA")
 
-                echo "Claude response: $RESPONSE"
+                # Raw API response is intentionally not logged to avoid exposing model output in public logs.
 
                 # Check for API errors before parsing the classification
                 API_ERROR=$(echo "$RESPONSE" | jq -r '.error.message // empty')
