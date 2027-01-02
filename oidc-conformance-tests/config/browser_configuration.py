@@ -211,6 +211,9 @@ VERIFY_ERROR = {
     ]
 }
 
+# The login page submits its form from an ajax callback. Since conformance suite v5.3.7 (HtmlUnit 5.10.0), the
+# suite's browser then posts the form_post response page to the callback but does not show the callback page until
+# the next user action. Wait for either page and click its body, which does nothing else, to move the browser on.
 VERIFY_COMPLETE_FORMPOST = {
     "task": "Verify Complete",
     "match": "*",
@@ -221,6 +224,17 @@ VERIFY_COMPLETE_FORMPOST = {
             "id",
             "approve",
             "optional"
+        ],
+        [
+            "wait",
+            "xpath",
+            "//*[@id=\"oauth-response\" or @id=\"submission_complete\"]",
+            10
+        ],
+        [
+            "click",
+            "xpath",
+            "//body"
         ],
         [
             "wait",
